@@ -10,3 +10,5 @@
 __pycache__/
 .DS_Store
 /exports/
+/roundtrip.obj
+/beacon-export.obj

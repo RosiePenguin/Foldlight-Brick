@@ -1,0 +1,64 @@
+#include "render.hpp"
+#include <algorithm>
+#include <cctype>
+
+namespace fold {
+static const char* glyph(char letter) {
+    static const char* rows[] = {
+        "699F999","E99E99E","7888887","E99999E","F88E88F","F88E888","788B997",
+        "999F999","7222227","1111196","99ACA99","888888F","9FF9999","9DDDBB9",
+        "6999996","E99E888","69999B7","E99EA99","788611E","F222222","9999996",
+        "9999952","9999FF9","9952599","9952222","F11248F",
+        "6999996","2622227","691248F","E11611E","99F1111","F88E11E","688E996",
+        "F112444","6996996","6997116"
+    };
+    if (letter >= 'A' && letter <= 'Z') return rows[letter-'A'];
+    if (letter >= '0' && letter <= '9') return rows[26+letter-'0'];
+    if (letter == '/') return "1122448";
+    if (letter == '-') return "000F000";
+    return "0000000";
+}
+
+void buildHud(Batch& batch, const Frame& frame) {
+    Palette style = palette(frame.chapter);
+    float width = frame.width, height = frame.height;
+    float unit = std::max(1.f,std::floor(std::min(width/280.f,height/208.f)));
+    auto rect = [&](float left, float top, float wide, float tall, unsigned color) {
+        Vec tint{(color>>16)/255.f,((color>>8)&255)/255.f,(color&255)/255.f};
+        Vec corner{2*left/width-1,1-2*top/height,0};
+        Vec across{2*wide/width,0,0}, down{0,-2*tall/height,0};
+        for (Vec point : {corner,corner+across,corner+down,corner+across,corner+down,corner+across+down})
+            batch.push_back({point,{},tint,0});
+    };
+    auto label = [&](std::string content,float left,float top,float size,unsigned color) {
+        for (char letter : content) {
+            auto font = glyph(char(std::toupper(static_cast<unsigned char>(letter))));
+            for (int row = 0; row < 7; ++row) {
+                int mask = font[row] >= 'A' ? font[row]-'A'+10 : font[row]-'0';
+                for (int col = 0; col < 4; ++col)
+                    if (mask & (8>>col)) rect(left+col*size,top+row*size,size,size,color);
+            }
+            left += size*6;
+        }
+    };
+    auto signals = evaluate(frame.game.level,frame.game.state);
+    unsigned white = 0xfff4df;
+    float pad = 8*unit;
+    rect(pad,pad,2*unit,17*unit,style.trim);
+    label("0"+std::to_string(frame.chapter+1)+" / "+frame.game.level.title,pad+6*unit,pad,unit,white);
+    label(frame.game.level.hint,pad+6*unit,pad+10*unit,unit,style.trim);
+    auto steps = "STEPS "+std::to_string(frame.game.history.size());
+    auto goal = signals.open() ? std::string("GATE OPEN") :
+                "LOCK "+std::to_string(signals.active)+"/"+std::to_string(signals.total);
+    label(steps,width-pad-steps.size()*unit*6,pad,unit,white);
+    label(goal,width-pad-goal.size()*unit*6,pad+10*unit,unit,signals.open() ? style.signal : style.trim);
+    std::string help = frame.handheld ? "B UNDO   X RESET   Y VIEW   L/R STAGE" :
+                                          "Z UNDO   R RESET   TAB VIEW   1-4 STAGE";
+    if (frame.view.lab) help = frame.handheld ? "PAD ORBIT   L/R ZOOM   A LIGHT   Y BACK" :
+                                                 "ARROWS ORBIT   WASD PAN   Q/E ZOOM   F FIT";
+    if (frame.game.won()) help = frame.handheld ? "CLEAR / A NEXT" : "CLEAR / ENTER NEXT";
+    if (!frame.notice.empty()) help = frame.notice;
+    float size = std::min(unit,width/(6*help.size()+8));
+    label(help,(width-help.size()*6*size)*.5f,height-15*unit,size,frame.game.won() ? style.signal : white);
+}
+}

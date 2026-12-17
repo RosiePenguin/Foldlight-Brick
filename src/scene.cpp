@@ -1,0 +1,171 @@
+#include "render.hpp"
+#include <algorithm>
+
+namespace fold {
+Palette palette(int chapter) {
+    constexpr Palette themes[] = {
+        {0x201928,0xa5674e,0x623d48,0xf9ac50,0xff7133,0x52ebbe},
+        {0x0b132a,0x395585,0x23335e,0x64ddec,0xff487c,0x5fffc0},
+        {0x102929,0x418075,0x25524c,0xffcc6b,0xda633d,0x96ffaf},
+        {0x383254,0xb486a7,0x73568c,0xffddab,0xeb7797,0x80efe6}
+    };
+    return themes[chapter%4];
+}
+
+static Vec rgb(unsigned color) {
+    return {(color>>16)/255.f,((color>>8)&255)/255.f,(color&255)/255.f};
+}
+static Vec mix(Vec from, Vec to, float amount) {
+    return from + (to-from)*amount;
+}
+
+void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
+    const auto& level = frame.game.level;
+    const auto& state = frame.game.state;
+    auto signals = evaluate(level,state);
+    auto previous = evaluate(level,frame.previous);
+    Palette style = palette(frame.chapter);
+    const unsigned ink = 0x272337, ivory = 0xffefd4;
+    float time = frame.time, progress = frame.progress;
+    auto location = [&](Cell tile) -> Vec {
+        return {tile.col - (level.width()-1)*.5f,0,tile.row - (level.height()-1)*.5f};
+    };
+    auto put = [&](const Mesh& mesh, Vec center, Vec size, unsigned color, float angle=0,
+                   float material=0, float slope=0) {
+        float cosine = std::cos(angle), sine = std::sin(angle);
+        float lift = std::sin(slope), span = std::cos(slope);
+        auto world = [&](Vec point) {
+            float horizontal = point.x*size.x*span - point.y*size.y*lift;
+            float vertical = point.x*size.x*lift + point.y*size.y*span;
+            return center + Vec{cosine*horizontal+sine*point.z*size.z,vertical,
+                                -sine*horizontal+cosine*point.z*size.z};
+        };
+        Vec tint = rgb(color);
+        for (auto& triangle : mesh) {
+            Vec first = world(triangle.first), second = world(triangle.second), third = world(triangle.third);
+            Vec face = normal(second-first,third-first);
+            for (Vec point : {first,second,third}) batch.push_back({point,face,tint,material});
+        }
+    };
+    auto block = [&](Vec pos, Vec size, unsigned color, float angle=0, float effect=0) {
+        put(models.block,pos,size,color,angle,effect);
+    };
+    for (int row = 0; row < level.height(); ++row)
+        for (int col = 0; col < level.width(); ++col) {
+            Cell tile{col,row};
+            char type = level.at(tile);
+            Vec pos = location(tile);
+            if (type == '~') continue;
+            if (type == '=') {
+                float amount = previous.bridge + (int(signals.bridge)-int(previous.bridge))*progress;
+                float angle = (1-amount)*1.48f;
+                for (float side : {-1.f,1.f}) {
+                    Vec pivot{side*(.5f-.245f*std::cos(angle)),-.075f-.245f*std::sin(angle),0};
+                    put(models.block,pos+pivot,{.49f,.15f,.94f},style.signal,0,.25f,side*angle);
+                }
+                continue;
+            }
+            block(pos+Vec{0,-.29f,0},{.997f,.43f,.997f},ink);
+            if (type == '#') {
+                float height = (row > 0 && row < level.height()-1 && col > 0 && col < level.width()-1) ? .63f : .3f;
+                if (row == 0 && col%2 == 0) height += .13f;
+                block(pos+Vec{0,height*.5f-.06f,0},{.99f,height+.06f,.99f},style.wall);
+                block(pos+Vec{0,height,0},{.95f,.105f,.95f},style.wall);
+                if (row == 0 && (col == 1 || col == level.width()-2)) {
+                    Vec lamp = pos+Vec{0,height+.1f,0};
+                    put(models.hex,lamp,{.48f,.26f,.48f},ink);
+                    put(models.post,lamp+Vec{0,.15f,0},{.32f,.1f,.32f},style.trim);
+                    float flicker = .07f*std::sin(time*5+col);
+                    put(frame.chapter == 0 ? models.cone : models.gem,lamp+Vec{0,.45f,0},
+                        {.36f,.63f+flicker,.36f},style.hot,time,1);
+                }
+                if (frame.chapter%4 == 3 && row == level.height()-1 && col%2 == 0)
+                    put(models.base,pos+Vec{0,height+.13f,0},{.7f,.18f,.7f},style.trim,pi/4);
+                continue;
+            }
+            block(pos + Vec{0,-.06f,0},{.965f,.12f,.965f},style.floor,0,-1);
+            if (type == 's' || type == 'p') {
+                bool pressed = state.boxAt(tile) >= 0;
+                unsigned rim = pressed ? style.signal : style.trim;
+                float angle = type == 's' ? pi/4 : 0;
+                float scale = type == 's' ? .69f : .92f;
+                block(pos+Vec{0,.02f,0},{scale,.045f,scale},rim,angle,.85f);
+                block(pos+Vec{0,.049f,0},{scale*.72f,.025f,scale*.72f},ink,angle);
+                put(type == 's' ? models.base : models.post,pos+Vec{0,.066f,0},{.32f,.04f,.32f},rim,0,.8f);
+            }
+            if (type == 'R' || type == '>') {
+                bool on = std::find(signals.lit.begin(),signals.lit.end(),tile) != signals.lit.end();
+                put(models.hex,pos+Vec{0,.22f,0},{.84f,.44f,.84f},ink);
+                put(models.post,pos+Vec{0,.45f,0},{.68f,.05f,.68f},on ? style.signal : style.trim,0,.75f);
+                if (type == 'R')
+                    put(models.gem,pos+Vec{0,.72f,0},{.48f,.56f,.48f},on ? style.signal : ivory,time,.65f);
+                else block(pos+Vec{.22f,.49f,0},{.52f,.31f,.32f},style.hot,0,1);
+            }
+            if (type == 'G') {
+                bool open = signals.open();
+                unsigned tint = open ? style.signal : style.hot;
+                block(pos+Vec{0,.02f,0},{.95f,.06f,.95f},tint,0,.5f);
+                for (float side : {-.39f,.39f}) {
+                    put(models.hex,pos+Vec{.2f,.41f,side},{.23f,.82f,.23f},style.wall);
+                    put(models.gem,pos+Vec{.2f,.96f,side},{.23f,.31f,.23f},tint,0,.85f);
+                }
+                float lift = previous.open()+(int(open)-int(previous.open()))*progress;
+                for (float offset : {-.21f,0.f,.21f})
+                    block(pos+Vec{.2f,.42f-.86f*lift,offset},{.1f,.8f,.085f},tint,0,.6f);
+            }
+        }
+
+    for (size_t index = 0; index < state.boxes.size(); ++index) {
+        const auto& box = state.boxes[index];
+        Vec pos = mix(location(frame.previous.boxes[index].pos),location(box.pos),progress);
+        pos = pos + Vec{(box.width()-1)*.5f,0,(box.height()-1)*.5f};
+        bool longBox = box.width()+box.height() > 2;
+        float angle = box.kind == 'v' ? pi/2 : 0;
+        float length = longBox ? 1.75f : .75f;
+        put(models.post,pos+Vec{.04f,.016f,.06f},{length*1.18f,.02f,.91f},ink,angle);
+        unsigned wood = frame.view.paint ? 0x68bcb4 : 0xd57937;
+        block(pos+Vec{0,.36f,0},{length,.66f,.74f},ink,angle);
+        block(pos+Vec{0,.37f,0},{length-.04f,.7f,.7f},wood,angle);
+        for (float direction : {-1.f,1.f}) {
+            Vec shift = {std::cos(angle),0,-std::sin(angle)};
+            block(pos+shift*((length*.5f-.09f)*direction)+Vec{0,.38f,0},{.08f,.73f,.765f},style.trim,angle);
+        }
+        if (longBox) {
+            block(pos+Vec{0,.745f,0},{1.08f,.042f,.1f},ink,angle);
+            for (float direction : {-1.f,1.f})
+                for (float side : {-1.f,1.f}) {
+                    Vec arrow = {direction*.445f*std::cos(angle)+side*.093f*std::sin(angle),.748f,
+                                 -direction*.445f*std::sin(angle)+side*.093f*std::cos(angle)};
+                    block(pos+arrow,{.32f,.052f,.08f},ink,angle+direction*side*pi/4);
+                }
+        } else if (box.kind == 'B') {
+            for (float direction : {-1.f,1.f})
+                block(pos+Vec{0,.738f,0},{.68f,.046f,.092f},ink,direction*pi/4);
+        } else {
+            float diagonal = box.kind == '/' ? pi/4 : -pi/4;
+            block(pos+Vec{0,.77f,0},{.73f,.1f,.73f},0x144461);
+            block(pos+Vec{0,.86f,0},{.91f,.12f,.13f},style.trim,diagonal,1);
+        }
+    }
+    for (Ray ray : signals.rays) {
+        Vec from = location(ray.from), to = location(ray.to);
+        float angle = ray.from.row == ray.to.row ? 0 : pi/2;
+        Vec center = mix(from,to,.5f)+Vec{0,.49f,0};
+        block(center,{1.02f,.11f,.11f},style.hot,angle,1);
+        block(center+Vec{0,.056f,0},{1.02f,.025f,.031f},ivory,angle,1);
+    }
+
+    Vec player = mix(location(frame.previous.hero),location(state.hero),progress);
+    put(models.post,player+Vec{0,.02f,.05f},{.72f,.027f,.59f},ink);
+    player.y += .095f*std::sin(progress*pi);
+    for (float foot : {-.14f,.14f})
+        put(models.ball,player+Vec{foot,.14f,.05f},{.24f,.24f,.29f},ink);
+    put(models.hex,player+Vec{0,.34f,0},{.54f,.37f,.48f},style.signal,pi/6);
+    put(models.ball,player+Vec{0,.69f,0},{.74f,.7f,.68f},ivory);
+    put(models.ball,player+Vec{-.065f,.78f,.225f},{.61f,.405f,.355f},ink);
+    for (float eye : {-.105f,.105f})
+        put(models.ball,player+Vec{eye-.084f,.852f,.365f},{.07f,.135f,.072f},style.signal,0,1);
+    put(models.gem,player+Vec{0,1.23f+.04f*std::sin(time*3),0},{.23f,.28f,.23f},
+        style.signal,time,.85f);
+}
+}

@@ -1,0 +1,6 @@
+{
+    "label": "Foldlight",
+    "icon": "icon.png",
+    "launch": "launch.sh",
+    "description": "Foldlight - four 3D puzzles"
+}

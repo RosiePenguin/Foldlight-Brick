@@ -26,7 +26,7 @@ if(GRAPHICS)
     endif()
     foreach(folder assets levels)
         add_custom_command(TARGET foldlight POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory
-            "${CMAKE_CURRENT_SOURCE_DIR}/${folder}" "$<TARGET_FILE_DIR:foldlight>/${folder>")
+            "${CMAKE_CURRENT_SOURCE_DIR}/${folder}" "$<TARGET_FILE_DIR:foldlight>/${folder}")
     endforeach()
     if(WIN32)
         add_custom_command(TARGET foldlight POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different

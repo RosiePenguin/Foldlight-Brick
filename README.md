@@ -50,6 +50,8 @@ ctest --test-dir build --output-on-failure
 ./build/foldlight
 ```
 
+在 WSLg 上，游戏默认使用 Mesa 软件渲染，有 X11 显示时优先使用 X11。这能绕过部分显卡驱动下的黑屏。可通过 `LIBGL_ALWAYS_SOFTWARE=0` 手动使用硬件加速。
+
 可用 `./build/foldlight --es --stage 2 --moves UUDDRU --capture` 以 GLES 接口验证激光反射并写出 `preview-2.bmp`。WSL 无窗口截图遇黑屏时，使用 [验证记录](docs/TESTS.md) 中的 Xvfb 命令。常规运行需在仓库根目录或含资源的构建目录启动。
 
 ### 只测试逻辑和模型

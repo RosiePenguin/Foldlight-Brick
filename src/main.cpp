@@ -51,6 +51,13 @@ static int play(int argc, char** argv) {
     View view;
 
     SDL_SetMainReady();
+#if defined(__linux__)
+    if (!handheld && SDL_getenv("WSL_DISTRO_NAME") && SDL_getenv("WAYLAND_DISPLAY")) {
+        const char* display = SDL_getenv("DISPLAY");
+        if (display && *display) SDL_setenv("SDL_VIDEODRIVER","x11",0);
+        SDL_setenv("LIBGL_ALWAYS_SOFTWARE","1",0);
+    }
+#endif
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0) throw std::runtime_error(SDL_GetError());
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,es ? 0 : 1);

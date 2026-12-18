@@ -8,9 +8,52 @@
 
 [四关字符图与玩法](docs/LEVELS.md) · [系统设计](docs/DESIGN.md) · [原厂掌机接入](docs/BRICK.md) · [三人分工与演示](docs/PLAN.md) · [验证记录](docs/TESTS.md)
 
-## 先玩一关
+## 第一次从源码运行
 
-Windows 试玩包解压后，在 Foldlight 文件夹内双击 `Foldlight.exe`。保留同目录的 SDL2.dll、assets 和 levels。仓库提供源码，直接下载 GitHub 的源码压缩包需要先编译。
+每位组员用自己的 GitHub 账号克隆仓库，在本机编译游戏。**只需按所用终端选择一组命令。** 如果在 Windows 上打开的是 Ubuntu 终端，请按 Ubuntu / WSL 步骤操作。
+
+私有仓库的组员需要先接受 GitHub 协作邀请。通过 HTTPS 克隆时，按提示完成浏览器登录。如果终端显示 `Username` 和 `Password`，分别输入 GitHub 用户名和有仓库读取权限的个人访问令牌。GitHub 已停用 Git 操作的账号密码认证。
+
+### Ubuntu / WSL
+
+使用带图形桌面的 Ubuntu 或支持 WSLg 的 WSL 2。在 Ubuntu 终端逐行执行。若提示符为 `root@主机名:~#`，前两行可以省略 `sudo`。
+
+```bash
+sudo apt update
+sudo apt install -y git build-essential cmake libsdl2-dev
+git clone https://github.com/RosiePenguin/Foldlight-Brick.git
+cd Foldlight-Brick
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j 4
+ctest --test-dir build --output-on-failure
+./build/foldlight
+```
+
+`ctest` 会检查四关能否通关，以及模型导出再读入后是否一致。最后一行打开游戏窗口。WSLg 下默认使用 Mesa 软件渲染，有 X11 显示时优先使用 X11。若遇到黑屏，可在项目根目录运行 `SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1 ./build/foldlight`。
+
+### Windows 10 / 11 · PowerShell
+
+安装 Git 和 64 位 MinGW-w64，在 PowerShell 中确认 `git --version` 和 `g++ --version` 都能显示版本号。首次编译时，脚本会自动下载并校验 SDL2 开发包。
+
+```powershell
+git clone https://github.com/RosiePenguin/Foldlight-Brick.git
+Set-Location Foldlight-Brick
+.\tools\build.ps1 -Target Windows
+.\dist\Windows\Foldlight\Foldlight.exe
+```
+
+### 已有源码时如何更新
+
+打开上次克隆的 `Foldlight-Brick` 目录，确认能看到 `CMakeLists.txt`。在 `main` 分支且本地修改已保存到 Git 时，运行 `git pull --ff-only` 同步组员的提交。每个工作目录只需克隆一次。
+
+| 环境 | 更新后重新编译 | 日常启动 |
+| --- | --- | --- |
+| Ubuntu / WSL | `cmake --build build -j 4` | `./build/foldlight` |
+| Windows PowerShell | `.\tools\build.ps1 -Target Windows` | `.\dist\Windows\Foldlight\Foldlight.exe` |
+
+首次在 Ubuntu 中编译已有源码时，先执行 `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` 创建构建目录。负责掌机适配的组员可从同一份源码[交叉编译并部署到 TrimUI Brick Pro](docs/BRICK.md)。
+
+## 先玩一关
 
 第一关用方向键按 **↑ → →**，上方木箱压住第一个封印。右上角变为 `LOCK 1/2`。去下方推第二个箱子，门变绿以后走进去。推错一步用 Z 撤销。
 
@@ -25,32 +68,11 @@ Windows 试玩包解压后，在 Foldlight 文件夹内双击 `Foldlight.exe`。
 
 掌机按键是 SDL 逻辑键，实际键位需现场校准。观察模式下方向键旋转视角，WASD 平移，Q / E 缩放，F 恢复全景。J / L 改变点光源横向位置，减号和等号调整强度，T 切换地板纹理，M 切换箱子颜色。按 O 导出机器人头顶的晶体为 `beacon-export.obj`，I 读回。截图写在当前目录。Tab 返回游戏并复位观察参数。
 
-## 从源码开始
+## 开发与测试
 
-### Windows 10 / 11
+### 在 Ubuntu / WSL 验证渲染
 
-安装 64 位 MinGW-w64 的 g++，保证 `g++ --version` 可用。项目使用 PowerShell 和系统自带 tar，首次构建会下载并校验 SDL2 开发包。
-
-```powershell
-git clone https://github.com/RosiePenguin/Foldlight-Brick.git
-Set-Location Foldlight-Brick
-.\tools\build.ps1 -Target Windows
-.\dist\Windows\Foldlight\Foldlight.exe
-```
-
-如脚本被本机策略限制，可在仓库根目录使用下方 CMake 方式，并指定 SDL2 的 CMake 配置路径。手动编译时使用与编译器位数匹配的 SDL2。
-
-### Ubuntu / WSL 图形环境
-
-```sh
-sudo apt install build-essential cmake libsdl2-dev
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j 4
-ctest --test-dir build --output-on-failure
-./build/foldlight
-```
-
-在 WSLg 上，游戏默认使用 Mesa 软件渲染，有 X11 显示时优先使用 X11。这能绕过部分显卡驱动下的黑屏。可通过 `LIBGL_ALWAYS_SOFTWARE=0` 手动使用硬件加速。
+WSLg 下可通过 `LIBGL_ALWAYS_SOFTWARE=0 ./build/foldlight` 手动测试硬件加速。
 
 可用 `./build/foldlight --es --stage 2 --moves UUDDRU --capture` 以 GLES 接口验证激光反射并写出 `preview-2.bmp`。WSL 无窗口截图遇黑屏时，使用 [验证记录](docs/TESTS.md) 中的 Xvfb 命令。常规运行需在仓库根目录或含资源的构建目录启动。
 
@@ -77,4 +99,4 @@ ctest --test-dir build-test --output-on-failure
 | [platform/brick](platform/brick) 和 [tools](tools) | 原厂启动文件、交叉编译和预览工具 |
 | [tests](tests) | 自动找解、规则回归、网格往返 |
 
-项目原创部分按 [MIT](LICENSE) 授权。SDL2 使用 [zlib 许可证](https://www.libsdl.org/license.php)，Windows 包附带其许可。原厂固件、系统库及课程材料均不随源码分发。
+项目原创部分按 [MIT](LICENSE) 授权。SDL2 使用 [zlib 许可证](https://www.libsdl.org/license.php)，Windows 构建脚本会将其许可文件复制到输出目录。原厂固件、系统库及课程材料均不随源码分发。

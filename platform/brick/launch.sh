@@ -17,6 +17,7 @@ if [ ! -f ./foldlight ] || [ ! -f levels/index.txt ] || [ ! -f assets/beacon.obj
 fi
 if [ ! -x ./foldlight ]; then chmod +x ./foldlight || exit 1; fi
 export LD_LIBRARY_PATH="$PWD/lib:/usr/trimui/lib:/usr/lib:/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-mali}"
 ./foldlight --brick
 result=$?
 echo "Exit status: $result"

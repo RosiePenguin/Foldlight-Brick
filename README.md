@@ -51,7 +51,7 @@ Set-Location Foldlight-Brick
 | Ubuntu / WSL | `cmake --build build -j 4` | `./build/foldlight` |
 | Windows PowerShell | `.\tools\build.ps1 -Target Windows` | `.\dist\Windows\Foldlight\Foldlight.exe` |
 
-首次在 Ubuntu 中编译已有源码时，先执行 `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` 创建构建目录。负责掌机适配的组员可从同一份源码[交叉编译并部署到 TrimUI Brick Pro](docs/BRICK.md)。
+首次在 Ubuntu 中编译已有源码时，先执行 `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` 创建构建目录。负责掌机适配的组员可从同一份源码[交叉编译并通过 Wi-Fi/SSH 部署到 TrimUI Brick Pro](docs/BRICK.md)。
 
 ## 先玩一关
 

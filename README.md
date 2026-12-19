@@ -6,11 +6,24 @@
 
 **当前是可试玩的早期版本。** 每个主题一关，均能通关、撤销和重开。C++17 自写规则、几何、着色器和动画，SDL2 处理窗口、输入和图形上下文。桌面使用 OpenGL，掌机使用 OpenGL ES 2.0 接口。ARM64 已完成交叉编译，仍需在 TG4040 原厂机上验证。
 
-[四关字符图与玩法](docs/LEVELS.md) · [系统设计](docs/DESIGN.md) · [原厂掌机接入](docs/BRICK.md) · [三人分工与演示](docs/PLAN.md) · [验证记录](docs/TESTS.md)
+[四关字符图与玩法](docs/LEVELS.md) · [系统设计](docs/DESIGN.md) · [Moonlight 串流试玩](docs/MOONLIGHT.md) · [掌机本地安装](docs/BRICK.md) · [三人分工与演示](docs/PLAN.md) · [验证记录](docs/TESTS.md)
+
+## 用掌机串流试玩
+
+已在 TrimUI Brick Pro 原厂 1.1.2 上用十字键控制 Windows 版 Foldlight。电脑负责渲染，掌机显示画面并回传按键。无需 TF 卡、SSH 或数据线。
+
+配对过的电脑打开移动热点和 Sunshine，掌机连上热点，在 Moonlight 进入 **Desktop**，先按几下十字键。等 Windows 识别到手柄后，在 **Windows 仓库根目录**打开 PowerShell 运行以下命令。
+
+```powershell
+Set-Location -LiteralPath '.\dist\Windows\Foldlight'
+.\Foldlight.exe
+```
+
+第一次使用请看 [从热点、配对到手柄测试的完整步骤](docs/MOONLIGHT.md)。在 Ubuntu 终端也可以直接启动 C 盘里的 Windows 程序。当前版本只在启动时检测手柄，若连接前已打开游戏，保持串流并重启游戏。
 
 ## 第一次从源码运行
 
-每位组员用自己的 GitHub 账号克隆仓库，在本机编译游戏。**只需按所用终端选择一组命令。** 如果在 Windows 上打开的是 Ubuntu 终端，请按 Ubuntu / WSL 步骤操作。
+每位组员用自己的 GitHub 账号克隆仓库，在本机编译游戏。按目标选择一组命令。用 Sunshine 串流时请构建 Windows 版。用 Ubuntu / WSL 开发和测试 Linux 版时请按下面的 Ubuntu 步骤操作。
 
 私有仓库的组员需要先接受 GitHub 协作邀请。通过 HTTPS 克隆时，按提示完成浏览器登录。如果终端显示 `Username` 和 `Password`，分别输入 GitHub 用户名和有仓库读取权限的个人访问令牌。GitHub 已停用 Git 操作的账号密码认证。
 
@@ -39,7 +52,8 @@ ctest --test-dir build --output-on-failure
 git clone https://github.com/RosiePenguin/Foldlight-Brick.git
 Set-Location Foldlight-Brick
 .\tools\build.ps1 -Target Windows
-.\dist\Windows\Foldlight\Foldlight.exe
+Set-Location -LiteralPath '.\dist\Windows\Foldlight'
+.\Foldlight.exe
 ```
 
 ### 已有源码时如何更新
@@ -49,9 +63,9 @@ Set-Location Foldlight-Brick
 | 环境 | 更新后重新编译 | 日常启动 |
 | --- | --- | --- |
 | Ubuntu / WSL | `cmake --build build -j 4` | `./build/foldlight` |
-| Windows PowerShell | `.\tools\build.ps1 -Target Windows` | `.\dist\Windows\Foldlight\Foldlight.exe` |
+| Windows PowerShell | `.\tools\build.ps1 -Target Windows` | 进入 `dist\Windows\Foldlight` 后执行 `.\Foldlight.exe` |
 
-首次在 Ubuntu 中编译已有源码时，先执行 `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` 创建构建目录。负责掌机适配的组员可从同一份源码[交叉编译并通过 Wi-Fi/SSH 部署到 TrimUI Brick Pro](docs/BRICK.md)。
+首次在 Ubuntu 中编译已有源码时，先执行 `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` 创建构建目录。负责掌机适配的组员可从同一份源码[交叉编译并选择 SSH、USB 调试或 TF 卡部署到 TrimUI Brick Pro](docs/BRICK.md)。
 
 ## 先玩一关
 

@@ -6,6 +6,8 @@
 | --- | --- |
 | Windows 64 位，GCC 10.3 | CMake 配置 GRAPHICS=OFF。CTest 的 puzzles 和 mesh 两组通过 |
 | Windows，SDL2 2.30.11，Intel Arc | 从打包目录逐关运行完整参考解，四关分别在 14、10、14、19 步输出 won=1，并保存 BMP |
+| Windows Sunshine + TG4040 原厂 1.1.2 Moonlight | [串流实测](MOONLIGHT.md)通过。掌机连接 Windows 热点，进入 Desktop。Windows 的 `joy.cpl` 能收到按键，随后启动的 `Foldlight.exe` 报告 `Xbox 360 Controller`，实测掌机可操控角色。同次测试中 WSL 的 Linux 版未检测到该手柄 |
+| 从两个终端启动 Windows 版 | 用带空格路径的游戏副本验证。PowerShell 运行第一关 `--moves URR --capture`，WSL 从 C 盘运行同一份 Windows 程序的第二关 `--stage 2 --moves UUDDRU --capture`。两次均识别到 Xbox 360 手柄，分别走完 3 步和 6 步，生成 960 × 720 非纯色截图 |
 | WSL Ubuntu 22.04，Mesa llvmpipe | Xvfb 下分别用 SDL 的 GLES 和桌面 OpenGL 上下文绘制，人工检查激光、轨道和已展开的桥。README 的第一关来自 Windows，其余为这组 Linux 截图 |
 | ARM64 Linux | Zig 0.13.0 交叉链接。file 与 readelf 确认 AArch64、动态加载器 /lib/ld-linux-aarch64.so.1、所需 GLIBC_2.17 与 SDL2 动态库。启动脚本通过 sh -n，描述文件可解析 |
 
@@ -26,7 +28,9 @@ python3 tools/preview.py
 
 最后一条需要 Pillow，负责检查非纯色和拼合截图，重新生成应用图标。游戏本身不依赖 Python。命令行 moves 先执行全部动作，再显示最终状态。
 
-## 上机后填写
+## 掌机独立运行测试
+
+串流使用电脑的 GPU，独立运行的帧率、输入和稳定性需在掌机启动 ARM64 程序后单独记录。
 
 | 记录项 | 当前状态 |
 | --- | --- |

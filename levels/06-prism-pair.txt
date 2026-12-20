@@ -1,0 +1,11 @@
+Prism Pair
+CLEAR BOTH BEAMS / RAISE BOTH MIRRORS
+#########
+#....R..#
+#......R#
+#>..B...#
+#..../..#
+#>..B...#
+#....../#
+#...@...G
+#########

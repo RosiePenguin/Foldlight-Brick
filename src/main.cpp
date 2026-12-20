@@ -37,15 +37,17 @@ static int play(int argc, char** argv) {
         else if (option == "--capture") recording = true;
         else if (option == "--stage" && index+1 < argc) chapter = std::stoi(argv[++index])-1;
         else if (option == "--moves" && index+1 < argc) replay = argv[++index];
-        else throw std::runtime_error("Use --brick --es --stage N --moves UDLR --capture");
+        else throw std::runtime_error("Use --brick --es --stage N --moves UDLRF --capture");
     }
 
     auto levels = load("levels");
     int count = int(levels.size());
     if (chapter < 0 || chapter >= count) throw std::runtime_error("Invalid stage");
     Game game(levels[chapter]);
-    for (char action : replay)
-        if (!game.move(action)) throw std::runtime_error("Invalid replay");
+    for (char action : replay) {
+        bool moved = action == 'F' ? game.foldRoom() : game.move(action);
+        if (!moved) throw std::runtime_error("Invalid replay");
+    }
     State previous = game.state;
     Geometry models;
     View view;
@@ -180,6 +182,10 @@ static int play(int argc, char** argv) {
                 bool moved = false;
                 if (key == SDLK_z || key == SDLK_BACKSPACE) moved = game.undo();
                 if (key == SDLK_r) { game.reset(); previous = game.state; changed = -1; }
+                if (key == SDLK_f || (key == SDLK_RETURN && game.level.fold.enabled && !game.won())) {
+                    moved = game.foldRoom();
+                    if (!moved) { notice = "ROTATION BLOCKED"; expires = now+1.2f; }
+                }
                 if (key == SDLK_UP || key == SDLK_w) moved = game.move('U');
                 if (key == SDLK_DOWN || key == SDLK_s) moved = game.move('D');
                 if (key == SDLK_LEFT || key == SDLK_a) moved = game.move('L');

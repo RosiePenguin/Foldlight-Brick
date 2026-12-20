@@ -1,0 +1,9 @@
+Turning Prism
+EACH PUSH TURNS THE PURPLE MIRROR 90 DEGREES
+#########
+#.......#
+#.......#
+#>...r..G
+#.......#
+#@....R.#
+#########

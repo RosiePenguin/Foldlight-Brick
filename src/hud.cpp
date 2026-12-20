@@ -41,19 +41,23 @@ void buildHud(Batch& batch, const Frame& frame) {
             left += size*6;
         }
     };
-    auto signals = evaluate(frame.game.level,frame.game.state);
+    auto signals = evaluate(frame.game.current(),frame.game.state);
     unsigned white = 0xfff4df;
     float pad = 8*unit;
     rect(pad,pad,2*unit,17*unit,style.trim);
     label("0"+std::to_string(frame.chapter+1)+" / "+frame.game.level.title,pad+6*unit,pad,unit,white);
-    label(frame.game.level.hint,pad+6*unit,pad+10*unit,unit,style.trim);
+    float hintSize = std::min(unit,(width-22*unit)/std::max(6.f,6.f*frame.game.level.hint.size()));
+    label(frame.game.level.hint,pad+6*unit,pad+10*unit,hintSize,style.trim);
     auto steps = "STEPS "+std::to_string(frame.game.history.size());
     auto goal = signals.open() ? std::string("GATE OPEN") :
                 "LOCK "+std::to_string(signals.active)+"/"+std::to_string(signals.total);
     label(steps,width-pad-steps.size()*unit*6,pad,unit,white);
     label(goal,width-pad-goal.size()*unit*6,pad+10*unit,unit,signals.open() ? style.signal : style.trim);
     std::string help = frame.handheld ? "B UNDO   X RESET   Y VIEW   L/R STAGE" :
-                                          "Z UNDO   R RESET   TAB VIEW   1-4 STAGE";
+                                          "Z UNDO   R RESET   TAB VIEW   Q/E STAGE";
+    if (frame.game.level.fold.enabled && !frame.view.lab && !frame.game.won())
+        help = frame.handheld ? "DPAD MOVE   A ROTATE   B UNDO   X RESET" :
+                               "ARROWS/WASD MOVE   F ROTATE 90   Z UNDO   R RESET";
     if (frame.view.lab) help = frame.handheld ? "PAD ORBIT   L/R ZOOM   A LIGHT   Y BACK" :
                                                  "ARROWS ORBIT   WASD PAN   Q/E ZOOM   F FIT";
     if (frame.game.won()) help = frame.handheld ? "CLEAR / A NEXT" : "CLEAR / ENTER NEXT";

@@ -1,0 +1,8 @@
+Pair Depot
+MATCH 1-A 2-B AND 3-C TO OPEN THE GATE
+#########
+#.a.b.c.#
+#.......#
+#.1.2.3.#
+#@.....G#
+#########

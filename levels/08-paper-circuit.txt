@@ -1,0 +1,10 @@
+Paper Circuit
+OPEN BOTH BRIDGES / THEN LOWER THE MIRROR
+#############
+#...s~..R~..#
+#.B..~...~..#
+#....=...=..G
+#.B.B~../~..#
+#@s.p~>..~..#
+#....~...~..#
+#############

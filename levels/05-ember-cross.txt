@@ -1,0 +1,9 @@
+Ember Corners
+ONE BOX UP / ONE LEFT / ONE RIGHT
+###########
+#....B..p.#
+#..#......#
+#....B....G
+#..#......#
+#@p.B..p..#
+###########

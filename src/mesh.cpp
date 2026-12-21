@@ -55,6 +55,22 @@ Mesh sphere(int slices, int rings) {
     return shape;
 }
 
+Mesh crystal(int sides) {
+    if (sides < 3 || sides > 64) throw std::invalid_argument("Invalid crystal sides");
+    Mesh shape;
+    for (int index = 0; index < sides; ++index) {
+        Vec waist = ring(index,sides,.5f,-.08f);
+        Vec nextWaist = ring(index+1,sides,.5f,-.08f);
+        Vec crown = ring(2*index+1,2*sides,.36f,.24f);
+        Vec nextCrown = ring(2*index+3,2*sides,.36f,.24f);
+        shape.push_back({{0,-.5f,0},waist,nextWaist});
+        shape.push_back({waist,crown,nextWaist});
+        shape.push_back({crown,nextCrown,nextWaist});
+        shape.push_back({{0,.5f,0},nextCrown,crown});
+    }
+    return shape;
+}
+
 Mesh readObj(const std::string& path) {
     std::ifstream file(path);
     std::vector<Vec> points;

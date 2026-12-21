@@ -1,7 +1,7 @@
 Jade Trio
 MOVE ONE SHORT AND TWO LONG BOXES
 ###########
-#.........#
+#........M#
 #..h..p...#
 #..@...v..#
 #..B......#

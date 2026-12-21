@@ -1,7 +1,7 @@
 Bridge Foundry
 PUSH THE SPLITTER / RAIL BOTH BOXES / PAIR TO OPEN
 ################
-#@h..s..#......#
+#@h..s.M#......#
 #.s.....#.R....#
 #.......#......#
 #.v.1a..#......#
@@ -9,5 +9,5 @@ PUSH THE SPLITTER / RAIL BOTH BOXES / PAIR TO OPEN
 #.......#.*....#
 #.......#......#
 #.......#.R....#
-#..............#
+#.............M#
 ################

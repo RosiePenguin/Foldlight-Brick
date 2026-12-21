@@ -23,6 +23,7 @@ struct State {
     Cell hero;
     std::vector<Box> boxes;
     int fold = 0;
+    Cell facing{0,1};
     int boxAt(Cell tile) const;
 };
 
@@ -41,6 +42,7 @@ struct Level {
     std::vector<std::string> grid;
     State initial;
     Cell exit;
+    std::vector<Cell> hunterSpawns;
     FoldSpec fold;
     std::vector<bool> foldCells;
     std::map<int,Cell> emitterDirections;
@@ -60,6 +62,7 @@ struct Level {
 Level parse(const std::string& source);
 std::vector<Level> load(const std::string& directory);
 Level foldedLevel(const Level& base, int fold);
+Cell rotateCell(Cell tile, Cell pivot, int quarter);
 bool toggleFold(const Level& base, State& state);
 
 struct Ray { Cell from, to; };
@@ -71,6 +74,8 @@ struct Signals {
     bool open() const { return active == total; }
 };
 Signals evaluate(const Level& level, const State& state);
+Cell pursuitStep(const Level& level, const State& state, const Signals& signals,
+                 Cell hunter, const std::vector<bool>& occupied);
 bool advance(const Level& level, State& state, char action);
 struct Game {
     Level level;

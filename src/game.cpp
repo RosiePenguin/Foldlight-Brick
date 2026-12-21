@@ -6,7 +6,7 @@
 #include <stdexcept>
 
 namespace fold {
-static Cell rotate(Cell tile, Cell pivot, int quarter) {
+Cell rotateCell(Cell tile, Cell pivot, int quarter) {
     quarter = ((quarter%4)+4)%4;
     int col = tile.col-pivot.col, row = tile.row-pivot.row;
     if (quarter == 1) return {pivot.col-row,pivot.row+col};
@@ -77,6 +77,9 @@ Level parse(const std::string& source) {
                 ++starts;
                 level.initial.hero = tile;
                 token = '.';
+            } else if (token == 'M') {
+                level.hunterSpawns.push_back(tile);
+                token = '.';
             } else if (std::string("B/\\hvr123*").find(token) != std::string::npos) {
                 level.initial.boxes.push_back({token,tile,0});
                 token = '.';
@@ -93,6 +96,9 @@ Level parse(const std::string& source) {
     }
     if (starts != 1 || exits != 1 || (bridges && !switches))
         throw std::runtime_error("Check hero, exit and switch count");
+    for (Cell spawn : level.hunterSpawns)
+        if (level.initial.boxAt(spawn) >= 0)
+            throw std::runtime_error("Hunter spawn overlaps a box");
     for (const auto& box : level.initial.boxes)
         for (int down = 0; down < box.height(); ++down)
             for (int right = 0; right < box.width(); ++right) {
@@ -116,7 +122,7 @@ Level foldedLevel(const Level& base, int fold) {
         for (int col = 0; col < base.width(); ++col) {
             Cell source{col,row};
             if (!base.inFold(source)) continue;
-            Cell target = rotate(source,base.fold.pivot,fold);
+            Cell target = rotateCell(source,base.fold.pivot,fold);
             if (target.col < 0 || target.row < 0 || target.col >= base.width() || target.row >= base.height())
                 throw std::runtime_error("Fold leaves map");
             if (!base.inFold(target) && base.at(target) != '~')
@@ -124,14 +130,14 @@ Level foldedLevel(const Level& base, int fold) {
             result.grid[target.row][target.col] = base.at(source);
             result.foldCells[result.key(target)] = true;
         }
-    if (base.inFold(base.exit)) result.exit = rotate(base.exit,base.fold.pivot,fold);
+    if (base.inFold(base.exit)) result.exit = rotateCell(base.exit,base.fold.pivot,fold);
     for (const auto& item : base.emitterDirections) {
         Cell source{item.first%base.width(),item.first/base.width()};
         Cell direction = item.second;
         Cell target = source;
         if (base.inFold(source)) {
-            target = rotate(source,base.fold.pivot,fold);
-            direction = rotate(direction,{0,0},fold);
+            target = rotateCell(source,base.fold.pivot,fold);
+            direction = rotateCell(direction,{0,0},fold);
         }
         result.emitterDirections[result.key(target)] = direction;
     }
@@ -226,6 +232,33 @@ Signals evaluate(const Level& level, const State& state) {
     return signals;
 }
 
+Cell pursuitStep(const Level& level, const State& state, const Signals& signals,
+                 Cell hunter, const std::vector<bool>& occupied) {
+    if (hunter == state.hero) return hunter;
+    constexpr Cell neighbors[] = {{0,-1},{-1,0},{0,1},{1,0}};
+    struct Visit { Cell tile, firstStep; };
+    std::queue<Visit> pending;
+    std::vector<bool> visited(level.width()*level.height(),false);
+    visited[level.key(hunter)] = true;
+    pending.push({hunter,hunter});
+    while (!pending.empty()) {
+        Visit current = pending.front();
+        pending.pop();
+        for (Cell direction : neighbors) {
+            Cell next = current.tile+direction;
+            const char type = level.at(next);
+            if (solid(type) || (type == '=' && !signals.bridge) || (type == 'G' && !signals.open())) continue;
+            const int index = level.key(next);
+            if (occupied[index] || visited[index] || state.boxAt(next) >= 0) continue;
+            Cell firstStep = current.tile == hunter ? next : current.firstStep;
+            if (next == state.hero) return firstStep;
+            visited[index] = true;
+            pending.push({next,firstStep});
+        }
+    }
+    return hunter;
+}
+
 bool advance(const Level& level, State& state, char action) {
     Cell delta;
     switch (action) {
@@ -258,6 +291,7 @@ bool advance(const Level& level, State& state, char action) {
         if (box.kind == 'r') box.turns = (box.turns+1)%4;
     }
     candidate.hero = target;
+    candidate.facing = delta;
     if (signals.bridge && !evaluate(level,candidate).bridge) {
         for (int row = 0; row < level.height(); ++row)
             for (int col = 0; col < level.width(); ++col) {
@@ -291,11 +325,11 @@ bool toggleFold(const Level& base, State& state) {
         if (any && !all) return false;
         if (!any) continue;
         auto& box = candidate.boxes[index];
-        Cell first = rotate(old.pos,base.fold.pivot,quarter);
+        Cell first = rotateCell(old.pos,base.fold.pivot,quarter);
         int minCol = first.col, minRow = first.row;
         for (int down = 0; down < old.height(); ++down)
             for (int right = 0; right < old.width(); ++right) {
-                Cell tile = rotate(old.pos+Cell{right,down},base.fold.pivot,quarter);
+                Cell tile = rotateCell(old.pos+Cell{right,down},base.fold.pivot,quarter);
                 minCol = std::min(minCol,tile.col);
                 minRow = std::min(minRow,tile.row);
             }

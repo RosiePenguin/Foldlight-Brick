@@ -1,5 +1,6 @@
 Prism Pair
 CLEAR BOTH BEAMS / RAISE BOTH MIRRORS
+GUARD 0.56 1 1 4 1 4 2 6 2 6 6
 #########
 #....R..#
 #......R#

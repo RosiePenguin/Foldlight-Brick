@@ -1,6 +1,7 @@
 Foldlight Core
 FF ROTATES 180 / PAIR 1-A AND TURN THE MIRROR
 FOLD 5 3 5 3 7 4
+GUARD 0.66 1 3 4 3 4 5 1 5
 #############
 #~~~~~~~~~~~#
 #~~~~~~~~~~~#

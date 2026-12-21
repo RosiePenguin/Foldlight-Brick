@@ -36,12 +36,34 @@ struct FoldSpec {
     }
 };
 
+struct Patrol {
+    std::vector<Cell> path;
+    float secondsPerTile = .7f;
+    bool enabled() const { return path.size() > 1; }
+};
+struct GuardPose {
+    Cell from, to;
+    float portion = 0;
+    bool waiting = false;
+};
+struct GuardState {
+    int index = 0, direction = 1;
+    float phase = 0;
+    bool waiting = false;
+};
+struct Coin {
+    Cell pos;
+    bool collected = false;
+};
+
 struct Level {
     std::string title, hint;
     std::vector<std::string> grid;
     State initial;
     Cell exit;
     FoldSpec fold;
+    std::vector<Patrol> guards;
+    bool coinsEnabled = false;
     std::vector<bool> foldCells;
     std::map<int,Cell> emitterDirections;
     int width() const { return int(grid.front().size()); }
@@ -60,6 +82,7 @@ struct Level {
 Level parse(const std::string& source);
 std::vector<Level> load(const std::string& directory);
 Level foldedLevel(const Level& base, int fold);
+Cell foldedCell(const Level& base, Cell tile, int fold);
 bool toggleFold(const Level& base, State& state);
 
 struct Ray { Cell from, to; };
@@ -73,12 +96,26 @@ struct Signals {
 Signals evaluate(const Level& level, const State& state);
 bool advance(const Level& level, State& state, char action);
 struct Game {
+    static constexpr int maxHealth = 3;
+    static constexpr int coinsPerLevel = 8;
     Level level;
     State state;
     std::vector<State> history;
-    explicit Game(const Level& map) : level(map), state(map.initial) {}
+    int health = maxHealth, coinCount = 0;
+    std::vector<GuardState> guards;
+    std::vector<Coin> coins;
+    float invulnerable = 0;
+    explicit Game(const Level& map) : level(map), state(map.initial), guards(map.guards.size()) {
+        resetCoins();
+    }
     Level current() const { return foldedLevel(level,state.fold); }
     bool won() const { return state.hero == current().exit; }
+    bool gameOver() const { return health <= 0; }
+    GuardPose guardPose(size_t index) const;
+    void resetCoins();
+    void collectCoins();
+    void tick(float seconds);
+    bool touchGuard(const State& previous, float heroProgress);
     bool move(char action);
     bool foldRoom();
     bool undo();

@@ -219,6 +219,49 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
         block(center+Vec{0,.056f,0},{1.02f,.025f,.031f},ivory,angle,1);
     }
 
+    for (const Coin& coin : frame.game.coins) {
+        if (coin.collected) continue;
+        Cell tile = foldedCell(frame.game.level,coin.pos,state.fold);
+        output = level.inFold(tile) ? &room : &batch;
+        Vec pos = location(tile);
+        float phase = time*4+coin.pos.col*.7+coin.pos.row*.3;
+        float lift = .17f+.035f*std::sin(phase);
+        float angle = time*2+coin.pos.col;
+        put(models.post,pos+Vec{0,lift,0},{.36f,.07f,.36f},0xf6b73c,angle,.85);
+        put(models.post,pos+Vec{0,lift+.045f,0},{.23f,.025f,.23f},0xffe7a0,angle,.9);
+    }
+
+    for (size_t guardIndex = 0; guardIndex < frame.game.level.guards.size(); ++guardIndex) {
+        const Patrol& patrol = frame.game.level.guards[guardIndex];
+        for (Cell baseTile : patrol.path) {
+            Cell tile = foldedCell(frame.game.level,baseTile,state.fold);
+            output = level.inFold(tile) ? &room : &batch;
+            put(models.post,location(tile)+Vec{0,.014f,0},{.18f,.022f,.18f},0x89384d);
+        }
+        GuardPose pose = frame.game.guardPose(guardIndex);
+        output = level.inFold(pose.from) ? &room : &batch;
+        Vec guard = mix(location(pose.from),location(pose.to),pose.portion);
+        Cell direction{pose.to.col-pose.from.col,pose.to.row-pose.from.row};
+        float angle = std::atan2(float(direction.col),float(direction.row));
+        float cosine = std::cos(angle), sine = std::sin(angle);
+        auto local = [&](float x,float y,float z) {
+            return guard+Vec{cosine*x+sine*z,y,-sine*x+cosine*z};
+        };
+        const unsigned armor = 0x12121b, plate = 0x302d3d, visor = 0xff5364;
+        float stride = pose.waiting ? 0 : std::sin(time*9)*.11f;
+        unsigned lamp = pose.waiting && int(time*6)%2 == 0 ? 0xffb34d : visor;
+        put(models.post,guard+Vec{0,.022f,.04f},{.76f,.03f,.62f},armor,angle);
+        for (float side : {-1.f,1.f})
+            put(models.ball,local(side*.14f,.15f,side*stride),{.24f,.27f,.31f},armor,angle);
+        put(models.hex,local(0,.4f,0),{.61f,.47f,.53f},plate,angle+pi/6);
+        for (float side : {-1.f,1.f})
+            block(local(side*.34f,.48f,0),{.19f,.19f,.42f},armor,angle);
+        put(models.ball,local(0,.78f,0),{.67f,.61f,.62f},armor,angle);
+        block(local(0,.81f,.29f),{.5f,.15f,.11f},lamp,angle,1);
+        block(local(.37f,.38f,.03f),{.065f,.57f,.065f},visor,angle,.85f);
+        put(models.gem,local(0,1.19f+.025f*std::sin(time*5),0),{.17f,.22f,.17f},lamp,time,1);
+    }
+
     if (!room.empty()) {
         int quarter = (state.fold-frame.previous.fold+4)%4;
         if (quarter == 3) quarter = -1;
@@ -237,16 +280,19 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
     }
     output = &batch;
     Vec player = mix(location(frame.previous.hero),location(state.hero),progress);
+    bool hurtFlash = frame.game.invulnerable > 0 && int(time*12)%2 == 0;
+    unsigned suit = hurtFlash ? style.hot : style.signal;
+    if (frame.game.invulnerable > 0) player.x += .035f*std::sin(time*42);
     put(models.post,player+Vec{0,.02f,.05f},{.72f,.027f,.59f},ink);
     player.y += .095f*std::sin(progress*pi);
     for (float foot : {-.14f,.14f})
         put(models.ball,player+Vec{foot,.14f,.05f},{.24f,.24f,.29f},ink);
-    put(models.hex,player+Vec{0,.34f,0},{.54f,.37f,.48f},style.signal,pi/6);
-    put(models.ball,player+Vec{0,.69f,0},{.74f,.7f,.68f},ivory);
+    put(models.hex,player+Vec{0,.34f,0},{.54f,.37f,.48f},suit,pi/6);
+    put(models.ball,player+Vec{0,.69f,0},{.74f,.7f,.68f},hurtFlash ? style.hot : ivory);
     put(models.ball,player+Vec{-.065f,.78f,.225f},{.61f,.405f,.355f},ink);
     for (float eye : {-.105f,.105f})
-        put(models.ball,player+Vec{eye-.084f,.852f,.365f},{.07f,.135f,.072f},style.signal,0,1);
+        put(models.ball,player+Vec{eye-.084f,.852f,.365f},{.07f,.135f,.072f},suit,0,1);
     put(models.gem,player+Vec{0,1.23f+.04f*std::sin(time*3),0},{.23f,.28f,.23f},
-        style.signal,time,.85f);
+        suit,time,.85f);
 }
 }

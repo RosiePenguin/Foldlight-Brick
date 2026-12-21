@@ -1,5 +1,7 @@
 Prism Causeway
 PUSH THE SPLITTER / MOVE BOTH MIRRORS / OPEN THE BRIDGES
+GUARD 0.58 1 3 1 4 4 4 4 8 2 8
+GUARD 0.60 9 1 14 1 14 3 13 3 13 8 11 8
 ################
 #@h.s#.........#
 #.1a.######....#

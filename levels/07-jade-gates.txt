@@ -1,11 +1,11 @@
 Jade Trio
-MOVE ONE SHORT AND TWO LONG BOXES
+UNLOCK THE CROSSING TRACKS / FILL THREE SEALS
 ###########
-#........M#
-#..h..p...#
-#..@...v..#
-#..B......#
-#....p....#
-#......p..#
-#.........G
+#.........#
+#p#.h.vp..#
+#vh.p#.#..#
+#...#.h...#
+#.#vh.....#
+#@.....#.##
+##........G
 ###########

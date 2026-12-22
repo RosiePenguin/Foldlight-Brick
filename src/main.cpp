@@ -61,14 +61,9 @@ static int play(int argc, char** argv) {
     int count = int(levels.size());
     if (chapter < 0 || chapter >= count) throw std::runtime_error("Invalid stage");
     Game game(levels[chapter]);
-    Hunt hunt(game.level.hunterSpawns);
     for (char action : replay) {
-        if (action == 'F') {
-            const Level before = game.current();
-            const int oldFold = game.state.fold;
-            if (!game.foldRoom()) throw std::runtime_error("Invalid replay");
-            hunt.turnIsland(before,game.state.fold-oldFold);
-        } else if (!game.move(action)) throw std::runtime_error("Invalid replay");
+        if (!(action == 'F' ? game.foldRoom() : game.move(action)))
+            throw std::runtime_error("Invalid replay");
     }
     State previous = game.state;
     Geometry models;
@@ -132,7 +127,8 @@ static int play(int argc, char** argv) {
     overlay.cleared = &save.cleared;
     overlay.resume = save.stage;
     std::string actions = replay;
-    std::vector<ReplayFrame> attempt{{game.state,hunt,game.history.size(),0.f}};
+    std::vector<ReplayFrame> attempt{{game,0.f}};
+    float patrolSampleTime = 0.f;
     std::vector<ReplayFrame> film;
     Game replayGame(levels[chapter]);
     int stageCursor = save.stage;
@@ -148,7 +144,8 @@ static int play(int argc, char** argv) {
     auto saveGame = [&] {
         if (!persist) return;
         save.stage = chapter;
-        save.moves = hunt.hunters.empty() ? actions : std::string{};
+        // A level with guards or random coins needs a fresh timed attempt.
+        save.moves = game.level.guards.empty() && !game.level.coinsEnabled ? actions : std::string{};
         overlay.resume = chapter;
         if (!save.save()) std::cerr << "Foldlight: could not write progress\n";
     };
@@ -160,22 +157,22 @@ static int play(int argc, char** argv) {
         actions.clear();
         defaults.facets = view.facets;
         view = defaults;
-        hunt = Hunt(game.level.hunterSpawns);
-        attempt = {{game.state,hunt,0,0.f}};
-        if (hunt.hunters.empty()) for (char action : saved) {
+        attempt = {{game,0.f}};
+        patrolSampleTime = 0.f;
+        if (game.level.guards.empty() && !game.level.coinsEnabled) for (char action : saved) {
             if (!(action == 'F' ? game.foldRoom() : game.move(action))) {
                 game.reset();
                 actions.clear();
-                attempt = {{game.state,hunt,0,0.f}};
+                attempt = {{game,0.f}};
                 break;
             }
             actions += action;
-            attempt.push_back({game.state,hunt,game.history.size(),
-                               animationDuration(attempt.back().state,game.state)});
+            attempt.emplace_back(game,animationDuration(attempt.back().state,game.state));
         }
         previous = game.state;
         changed = -1;
         expires = 0;
+        notice.clear();
         docking = false;
         overlay.blocked.reset();
         overlay.screen = Screen::play;
@@ -185,8 +182,7 @@ static int play(int argc, char** argv) {
         chapter = save.stage;
         game = Game(levels[chapter]);
         previous = game.state;
-        hunt = Hunt(game.level.hunterSpawns);
-        attempt = {{game.state,hunt,0,0.f}};
+        attempt = {{game,0.f}};
         overlay.screen = Screen::menu;
     }
     auto openReplay = [&](float now, bool reference) {
@@ -198,15 +194,19 @@ static int play(int argc, char** argv) {
                 flash("NO OMEGA REPLAY",now);
                 return;
             }
-            replayGame = Game(*found);
-            film = {{replayGame.state,Hunt{},0,0.f}};
+            // The reference sequence is a deterministic demonstration of puzzle mechanics.
+            Level referenceLevel = *found;
+            referenceLevel.guards.clear();
+            referenceLevel.coinsEnabled = false;
+            replayGame = Game(referenceLevel);
+            overlay.referenceReplay = true;
+            film = {{replayGame,0.f}};
             for (char action : std::string("DRRRRFRDRUURRRULDRRR")) {
                 if (!(action == 'F' ? replayGame.foldRoom() : replayGame.move(action))) {
                     flash("REFERENCE REPLAY UNAVAILABLE",now);
                     return;
                 }
-                film.push_back({replayGame.state,Hunt{},replayGame.history.size(),
-                                animationDuration(film.back().state,replayGame.state)});
+                film.emplace_back(replayGame,animationDuration(film.back().state,replayGame.state)+.18f);
             }
         } else {
             if (attempt.size() < 2) {
@@ -214,6 +214,7 @@ static int play(int argc, char** argv) {
                 return;
             }
             replayGame = Game(game.level);
+            overlay.referenceReplay = false;
             film = attempt;
         }
         overlay.screen = Screen::replay;
@@ -230,7 +231,8 @@ static int play(int argc, char** argv) {
     while (running) {
         Uint32 start = SDL_GetTicks();
         const float dt = (start-previousTick)/1000.f;
-        float playSeconds = focused && overlay.screen == Screen::play && !view.lab ? dt : 0.f;
+        float playSeconds = focused && overlay.screen == Screen::play && !view.lab
+            ? std::min(.1f,dt) : 0.f;
         frameMs = frameMs*.9f + dt*100.f;
         previousTick = start;
         float now = start/1000.f;
@@ -355,7 +357,7 @@ static int play(int argc, char** argv) {
                 view.pitch = View{}.pitch;
                 view.panX = view.panY = 0;
                 view.zoom = 1;
-            } else if (key == SDLK_RETURN && game.won() && !hunt.caught && !view.lab) select(chapter+1,false);
+            } else if (key == SDLK_RETURN && game.won() && !game.gameOver() && !view.lab) select(chapter+1,false);
             else if (key >= SDLK_1 && key <= SDLK_9 && key-SDLK_1 < count) select(int(key-SDLK_1),false);
             else if (key == SDLK_o || key == SDLK_i) {
                 try {
@@ -415,10 +417,10 @@ static int play(int argc, char** argv) {
                 view.pitch = std::clamp(view.pitch,.28f,1.56f);
                 view.strength = std::clamp(view.strength,0.f,4.f);
             } else if (key == SDLK_q || key == SDLK_e) select(chapter+(key == SDLK_q ? -1 : 1),false);
-            else if (key == SDLK_r || (key == SDLK_RETURN && hunt.caught)) {
+            else if (key == SDLK_r || (key == SDLK_RETURN && game.gameOver())) {
                 select(chapter,false);
                 playSeconds = 0.f;
-            } else if (!hunt.caught) {
+            } else if (!game.gameOver()) {
                 const State before = game.state;
                 const bool undo = key == SDLK_z || key == SDLK_BACKSPACE;
                 if (docking && now-changed < animationDuration(previous,before) && !undo) continue;
@@ -429,23 +431,10 @@ static int play(int argc, char** argv) {
                 if (key == SDLK_LEFT || key == SDLK_a) action = 'L';
                 if (key == SDLK_RIGHT || key == SDLK_d) action = 'R';
                 if (!action && !undo) continue;
-                if (undo && hunt.awake) {
-                    flash("THE HUNT IS LIVE / R TO RESTART",now);
-                    continue;
-                }
-                const Level beforeLevel = game.current();
+                 const Level beforeLevel = game.current();
                 const Signals beforeSignals = evaluate(beforeLevel,before);
+                const int oldCoins = game.coinCount;
                 bool moved = undo ? game.undo() : (action == 'F' ? game.foldRoom() : game.move(action));
-                const int quarter = game.state.fold-before.fold;
-                if (moved && std::any_of(hunt.hunters.begin(),hunt.hunters.end(),[&](const Hunter& hunter) {
-                    return game.state.boxAt(Hunt::destination(beforeLevel,hunter.position,quarter)) >= 0;
-                })) {
-                    if (undo) {
-                        game.history.push_back(game.state);
-                        game.state = before;
-                    } else game.undo();
-                    moved = false;
-                }
                 if (!moved) {
                     if (action == 'F') flash("ROTATION BLOCKED",now);
                     Cell delta{};
@@ -464,20 +453,16 @@ static int play(int argc, char** argv) {
                 previous = before;
                 changed = now;
                 docking = previous.fold != game.state.fold;
-                hunt.turnIsland(beforeLevel,quarter);
                 const Signals afterSignals = evaluate(game.current(),game.state);
-                if (!hunt.hunters.empty() && !hunt.awake) {
-                    hunt.awake = true;
-                    playSeconds = 0.f;
-                    sound(Cue::wake);
-                } else if (docking) sound(Cue::rotate);
+                if (docking) sound(Cue::rotate);
                 else if (game.won()) sound(Cue::clear);
                 else if (!beforeSignals.open() && afterSignals.open()) sound(Cue::gate);
                 else if (beforeSignals.active != afterSignals.active) sound(Cue::seal);
+                else if (game.coinCount > oldCoins) sound(Cue::coin);
                 else sound(animationDuration(before,game.state) > .12f ? Cue::push : Cue::step);
-                if (hunt.checkCatch(game.state.hero)) sound(Cue::caught);
-                if (game.won() && !hunt.caught && persist) save.cleared[chapter] = true;
-                attempt.push_back({game.state,hunt,game.history.size(),animationDuration(before,game.state)});
+                if (game.won() && !game.gameOver() && persist) save.cleared[chapter] = true;
+                attempt.emplace_back(game,animationDuration(before,game.state));
+                patrolSampleTime = 0.f;
                 saveGame();
             }
         }
@@ -487,17 +472,31 @@ static int play(int argc, char** argv) {
             docking = false;
             sound(Cue::dock);
         }
-        if (focused && overlay.screen == Screen::play && !view.lab && !docking && !game.won()
-            && hunt.awake && !hunt.caught && hunt.update(game.current(),game.state,playSeconds)) {
-            sound(hunt.caught ? Cue::caught : Cue::chase);
-            attempt.push_back({game.state,hunt,game.history.size(),.25f});
+        if (!recording && !benchmark && focused && overlay.screen == Screen::play
+            && !view.lab && !docking && !game.gameOver() && !game.won()) {
+            game.tick(playSeconds);
+            float portion = std::clamp((now-changed)/animationDuration(previous,game.state),0.f,1.f);
+            float heroProgress = portion*portion*(3-2*portion);
+            bool damaged = game.touchGuard(previous,heroProgress);
+            if (damaged) {
+                flash("HIT / HP "+std::to_string(game.health)+"/"+std::to_string(Game::maxHealth),now);
+                sound(game.gameOver() ? Cue::caught : Cue::hit);
+            }
+            // Capture patrol movement even during a stationary player's turn.
+            if (!game.guards.empty()) {
+                patrolSampleTime += playSeconds;
+                if (damaged || (portion >= 1.f && patrolSampleTime >= .20f)) {
+                    attempt.emplace_back(game,std::max(.05f,patrolSampleTime));
+                    patrolSampleTime = 0.f;
+                }
+            }
         }
         if (overlay.screen == Screen::replay && !overlay.replayPaused) {
             float seconds = dt*rates[replayRate];
             float& position = overlay.replayPosition;
             while (seconds > 0 && position < overlay.replayEnd) {
                 int next = int(position)+1;
-                float duration = film[next].duration+.18f;
+                float duration = std::max(.05f,film[next].duration);
                 float untilNext = (next-position)*duration;
                 if (seconds < untilNext) { position += seconds/duration; break; }
                 position = float(next);
@@ -509,8 +508,7 @@ static int play(int argc, char** argv) {
         overlay.replaySpeed = rates[replayRate];
         const Game* displayed = &game;
         const State* prior = &previous;
-        const Hunt* visibleHunt = &hunt;
-        Hunt replayHunt;
+        std::vector<GuardPose> replayPreviousGuards;
         size_t steps = game.history.size();
         int sceneChapter = chapter;
         float portion = std::clamp((now-changed)/animationDuration(previous,game.state),0.f,1.f);
@@ -518,14 +516,15 @@ static int play(int argc, char** argv) {
             int index = int(std::ceil(overlay.replayPosition));
             float phase = overlay.replayPosition-std::floor(overlay.replayPosition);
             portion = phase > 0 ? phase : 1.f;
-            replayGame.state = film[index].state;
-            displayed = &replayGame;
             int from = phase > 0 ? index-1 : index;
             prior = &film[from].state;
-            replayHunt = film[index].hunt;
-            for (size_t hunter = 0; hunter < replayHunt.hunters.size(); ++hunter)
-                replayHunt.hunters[hunter].previous = film[from].hunt.hunters[hunter].position;
-            visibleHunt = &replayHunt;
+            if (from != index) {
+                film[from].apply(replayGame);
+                for (size_t guard = 0; guard < replayGame.guards.size(); ++guard)
+                    replayPreviousGuards.push_back(replayGame.guardPose(guard));
+            }
+            film[index].apply(replayGame);
+            displayed = &replayGame;
             steps = film[index].steps;
             auto found = std::find_if(levels.begin(),levels.end(),[&](const Level& level) {
                 return level.title == replayGame.level.title;
@@ -543,7 +542,7 @@ static int play(int argc, char** argv) {
         if (recording || benchmark) frameMs = 0;
         auto begin = SDL_GetPerformanceCounter();
         draw(models,{*displayed,*prior,view,sceneChapter,count,width,height,sceneTime,progress,frameMs,handheld,
-                     now < expires ? notice : "",*visibleHunt,overlay,steps});
+                     now < expires ? notice : "",overlay,steps,replayPreviousGuards});
         if (benchmark) {
             finishFrame();
             double ms = 1000.0*(SDL_GetPerformanceCounter()-begin)/SDL_GetPerformanceFrequency();

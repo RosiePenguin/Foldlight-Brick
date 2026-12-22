@@ -71,27 +71,35 @@ U、D、L、R 按地图的上、下、左、右排列。路线以成功移动一
 
 </details>
 
-## 03 青玉工坊 · Jade Foundry
+## 08 青玉工坊 · Jade Foundry
 
 墨绿、铜金和分档光照。长箱顶面用双向箭头标出轨道方向。
 
 ```text
-#########
-#.....p.#
-#.h..p..#
-#.@.#.v.G
-#...#...#
-#.......#
-#########
+########
+#...h..#
+#......#
+#vh.vp.G
+#.#...##
+#@..h.p#
+########
 ```
 
-先从左侧推横箱覆盖右侧压板，再绕过隔墙，从下面把竖箱往上推。检查长箱远端有没有撞墙。
+五根长箱交叉阻挡。先腾出竖箱移动所需的空间，再调整横箱压住两块压板，并留出通往右侧出口的通道。
 
-**下一版**　保留单轴约束，再增加一个共享过道。等测试覆盖整块碰撞后再考虑 2×2 箱。
+<details><summary>查看 26 步参考解</summary>
 
-<details><summary>查看 14 步参考解</summary>
+`RRRURUURULLDDULLLDRRURRRDR` · [关卡文件](../levels/03-jade.txt)
 
-`LURRDDDRRRUURR` · [关卡文件](../levels/03-jade.txt)
+</details>
+
+## 10 进阶华容道 · Jade Trio
+
+七根长箱互锁，需要先移动挡路的箱子，最终同时压住三个封印。这是进入守卫关卡之前的最后一张纯解谜地图。
+
+<details><summary>查看 50 步参考解</summary>
+
+`UUURDRDRDDRRRRUULLLURDRRRUUUULLLDULLLDRRRDDDRRDDRR` · [关卡文件](../levels/07-jade-gates.txt)
 
 </details>
 

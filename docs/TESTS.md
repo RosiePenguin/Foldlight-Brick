@@ -21,7 +21,7 @@
 export SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a ./build/foldlight --capture
 xvfb-run -a ./build/foldlight --es --stage 2 --moves UUDDRU --capture
-xvfb-run -a ./build/foldlight --stage 3 --capture
+xvfb-run -a ./build/foldlight --stage 8 --capture
 xvfb-run -a ./build/foldlight --stage 4 --moves ULURURDDD --capture
 python3 tools/preview.py
 ```

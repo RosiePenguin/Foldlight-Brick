@@ -93,7 +93,7 @@ void buildHud(Batch& batch, const Frame& frame) {
             centered("SELECT ISLAND",top+13*unit,1.65f*unit,white);
             const Level& chosen = ui.levels->at(ui.cursor);
             std::string title = stageNumber(ui.cursor)+" / "+chosen.title;
-            if (!chosen.hunterSpawns.empty()) title += " / HUNT";
+            if (!chosen.guards.empty()) title += " / PATROL";
             centered(title,top+31*unit,unit,style.trim);
             constexpr int columns = 5;
             constexpr int entries = columns*5;
@@ -120,8 +120,8 @@ void buildHud(Batch& batch, const Frame& frame) {
                                         "SELECT   MENU"};
             for (int index = 0; index < 5; ++index)
                 centered((frame.handheld ? controller : keyboard)[index],top+(37+15*index)*unit,unit,white);
-            centered("HUNTER ISLANDS",top+119*unit,unit,style.trim);
-            centered("FIRST STEP WAKES IT / BOXES BLOCK ITS PATH",top+133*unit,small,white);
+            centered("PATROL GUARDS / COINS",top+119*unit,unit,style.trim);
+            centered("AVOID GUARDS / THREE HITS END THE RUN",top+133*unit,small,white);
             centered(frame.handheld ? "A / B BACK" : "ENTER / ESC BACK",top+154*unit,small,style.signal);
         }
         if (!frame.notice.empty()) centered(frame.notice,height-11*unit,small,style.signal);
@@ -135,9 +135,13 @@ void buildHud(Batch& batch, const Frame& frame) {
         int degrees = (int(std::round(90.f*(frame.previous.fold+quarter*ui.animationPhase)))+360)%360;
         std::string state = ui.replayPaused ? "PAUSED" : "PLAYING";
         ribbon(pad,6*unit,width-2*pad,23*unit,panel);
-        centered("REPLAY / "+frame.game.level.title,10*unit,unit,white);
+        centered((ui.referenceReplay ? "PUZZLE REPLAY / " : "REPLAY / ")+frame.game.level.title,10*unit,unit,white);
         std::string readout = state+"   "+number(ui.replaySpeed)+"X";
         if (frame.game.level.fold.enabled) readout += "   ISLAND "+std::to_string(degrees)+" DEG";
+        if (!ui.referenceReplay && !frame.game.guards.empty())
+            readout += "   HP "+std::to_string(frame.game.health);
+        if (!ui.referenceReplay && frame.game.level.coinsEnabled)
+            readout += "   COINS "+std::to_string(frame.game.coinCount);
         if (ui.inspect) {
             readout += "   RECEIVERS "+std::to_string(signals.lit.size());
             if (rotating && ui.animationPhase < .93f) readout += " / ROTATING";
@@ -217,12 +221,11 @@ void buildHud(Batch& batch, const Frame& frame) {
         if (frame.game.level.fold.enabled)
             help = frame.handheld ? "PAD MOVE   A ROTATE   B UNDO   X RESET" :
                                    "F ROTATE    Z UNDO    R RESET    TAB LAB";
-        const Hunt& hunt = frame.hunt;
-        if (hunt.caught) {
+        if (frame.game.gameOver()) {
             float wide = std::min(width-2*pad,166*unit);
             float top = height*.72f;
             ribbon((width-wide)*.5f,top,wide,27*unit,0x6a2547);
-            centered("CAUGHT",top+4*unit,1.6f*unit,white);
+            centered("GAME OVER",top+4*unit,1.6f*unit,white);
             centered(frame.handheld ? "A / X RETRY" : "ENTER / R RETRY",top+17*unit,small,white);
             help = frame.handheld ? "SELECT MENU" : "ESC MENU";
         } else if (frame.game.won()) {
@@ -243,19 +246,27 @@ void buildHud(Batch& batch, const Frame& frame) {
                      top+5*unit,std::min(2*unit,banner/108),white);
             help = frame.handheld ? "A NEXT     B UNDO" : "ENTER NEXT     Z UNDO";
         }
-        if (!hunt.hunters.empty() && !hunt.caught && !frame.game.won()) {
-            std::string name = hunt.hunters.size() == 1 ? "HUNTER" : std::to_string(hunt.hunters.size())+" HUNTERS";
-            std::string alert = name+(hunt.awake ? "   "+number(hunt.remaining)+" S" : " ASLEEP");
-            bool approaching = std::any_of(hunt.hunters.begin(),hunt.hunters.end(),[](const Hunter& hunter) {
-                return hunter.approach.has_value();
-            });
-            ribbon(pad,31*unit,111*unit,13*unit,panel);
-            fitted(alert,pad+4*unit,34*unit,103*unit,small,approaching ? 0xff7363 : style.trim);
+        if (!frame.game.guards.empty() || frame.game.level.coinsEnabled) {
+            float panelWidth = 94*unit;
+            ribbon(pad,31*unit,panelWidth,13*unit,panel);
+            label("HP",pad+4*unit,34*unit,small,white);
+            for (int heart = 0; heart < Game::maxHealth; ++heart) {
+                unsigned color = heart < frame.game.health ? 0xff6980 : 0x686081;
+                float x = pad+(16+8*heart)*unit, y = 35*unit;
+                rect(x,y,2*unit,2*unit,color);
+                rect(x+3*unit,y,2*unit,2*unit,color);
+                rect(x,y+2*unit,5*unit,2*unit,color);
+                rect(x+unit,y+4*unit,3*unit,unit,color);
+                rect(x+2*unit,y+5*unit,unit,unit,color);
+            }
+            if (frame.game.level.coinsEnabled)
+                fitted("COINS "+std::to_string(frame.game.coinCount)+"/"+
+                    std::to_string(frame.game.coins.size()),pad+43*unit,34*unit,47*unit,small,0xffd36b);
         }
         float footer = std::min(width-2*pad,help.size()*6*small+16*unit);
         ribbon((width-footer)*.5f,height-16*unit,footer,13*unit,panel);
     }
-    if (!frame.notice.empty()) help = frame.notice;
+    if (!frame.notice.empty() && !frame.game.gameOver()) help = frame.notice;
     centered(help,height-12*unit,small,frame.game.won() ? style.signal : white);
 }
 }

@@ -52,11 +52,14 @@ def sheet(name, items):
     panel.save(out / f"{name}.png")
 
 
-capture("plain", 5, "--moves", "UUDDRU", "--no-shadows", "--no-bloom")
-capture("shadow", 5, "--moves", "UUDDRU", "--no-bloom")
-capture("after", 5, "--moves", "UUDDRU")
-capture("omega", 20)
-capture("turn", 20, "--moves", "F")
+stages = (root / "levels/index.txt").read_text(encoding="utf-8").splitlines()
+prism_stage = stages.index("02-prism.txt") + 1
+omega_stage = stages.index("20-foldlight-omega.txt") + 1
+capture("plain", prism_stage, "--moves", "UUDDRU", "--no-shadows", "--no-bloom")
+capture("shadow", prism_stage, "--moves", "UUDDRU", "--no-bloom")
+capture("after", prism_stage, "--moves", "UUDDRU")
+capture("omega", omega_stage)
+capture("turn", omega_stage, "--moves", "F")
 capture("studio", 1, "--studio")
 capture("glaze", 1, "--studio", "--material", "1")
 capture("alloy", 1, "--studio", "--material", "2")
@@ -70,7 +73,6 @@ sheet("lighting", [("plain", "01   Direct lighting"), ("shadow", "02   Shadow ma
 sheet("model", [("studio", "01   Oak"), ("alloy", "02   Alloy"), ("normal", "03   World normals"),
                 ("wire", "04   Triangle edges")])
 if args.all_levels:
-    stages = (root / "levels/index.txt").read_text(encoding="utf-8").splitlines()
     for stage in range(1, len(stages)+1):
         capture(f"stage-{stage:02}", stage)
     print(f"{len(stages)} stage captures passed")

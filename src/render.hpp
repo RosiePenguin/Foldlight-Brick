@@ -24,9 +24,9 @@ struct Frame {
     float time, progress, frameMs;
     bool handheld;
     std::string notice;
-    const Hunt& hunt;
     const Overlay& overlay;
     size_t steps;
+    const std::vector<GuardPose>& replayPreviousGuards;
 };
 struct Vertex { Vec point, normal, color; float effect; float u = 0, v = 0; };
 using Batch = std::vector<Vertex>;

@@ -3,7 +3,7 @@
 
 namespace fold {
 int theme(int chapter) {
-    constexpr int islands[] = {0,2,0,3,1,1,1,1,3,0,1,2,3,2,1,0,2,3,2,3};
+    constexpr int islands[] = {0,1,0,3,1,3,1,2,1,2,0,1,3,2,1,0,2,3,2,3};
     return chapter < int(std::size(islands)) ? islands[chapter] : chapter%4;
 }
 
@@ -443,6 +443,54 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
         }
     }
 
+    for (const Coin& coin : frame.game.coins) {
+        if (coin.collected) continue;
+        Cell tile = foldedCell(frame.game.level,coin.pos,state.fold);
+        output = level.inFold(tile) ? &room : &batch;
+        Vec pos = location(tile);
+        float phase = time*4+coin.pos.col*.7+coin.pos.row*.3;
+        float lift = .17f+.035f*std::sin(phase);
+        float angle = time*2+coin.pos.col;
+        put(models.post,pos+Vec{0,lift,0},{.36f,.07f,.36f},0xf6b73c,angle,.85f);
+        put(models.post,pos+Vec{0,lift+.045f,0},{.23f,.025f,.23f},0xffe7a0,angle,.9f);
+    }
+
+    for (size_t guardIndex = 0; guardIndex < frame.game.level.guards.size(); ++guardIndex) {
+        const Patrol& patrol = frame.game.level.guards[guardIndex];
+        for (Cell baseTile : patrol.path) {
+            Cell tile = foldedCell(frame.game.level,baseTile,state.fold);
+            output = level.inFold(tile) ? &room : &batch;
+            put(models.post,location(tile)+Vec{0,.014f,0},{.18f,.022f,.18f},0x89384d);
+        }
+        GuardPose pose = frame.game.guardPose(guardIndex);
+        output = level.inFold(pose.from) ? &room : &batch;
+        Vec guard = mix(location(pose.from),location(pose.to),pose.portion);
+        if (!rotating && guardIndex < frame.replayPreviousGuards.size()) {
+            const GuardPose& earlier = frame.replayPreviousGuards[guardIndex];
+            Vec oldGuard = mix(location(earlier.from),location(earlier.to),earlier.portion);
+            guard = mix(oldGuard,guard,progress);
+        }
+        Cell direction{pose.to.col-pose.from.col,pose.to.row-pose.from.row};
+        float angle = std::atan2(float(direction.col),float(direction.row));
+        float cosine = std::cos(angle), sine = std::sin(angle);
+        auto local = [&](float x,float y,float z) {
+            return guard+Vec{cosine*x+sine*z,y,-sine*x+cosine*z};
+        };
+        const unsigned armor = 0x12121b, plate = 0x302d3d, visor = 0xff5364;
+        float stride = pose.waiting ? 0 : std::sin(time*9)*.11f;
+        unsigned lamp = pose.waiting && int(time*6)%2 == 0 ? 0xffb34d : visor;
+        put(models.post,guard+Vec{0,.022f,.04f},{.76f,.03f,.62f},armor,angle);
+        for (float side : {-1.f,1.f})
+            put(models.ball,local(side*.14f,.15f,side*stride),{.24f,.27f,.31f},armor,angle);
+        put(models.hex,local(0,.4f,0),{.61f,.47f,.53f},plate,angle+pi/6);
+        for (float side : {-1.f,1.f})
+            block(local(side*.34f,.48f,0),{.19f,.19f,.42f},armor,angle);
+        put(models.ball,local(0,.78f,0),{.67f,.61f,.62f},armor,angle);
+        block(local(0,.81f,.29f),{.5f,.15f,.11f},lamp,angle,1);
+        block(local(.37f,.38f,.03f),{.065f,.57f,.065f},visor,angle,.85f);
+        put(models.gem,local(0,1.19f+.025f*std::sin(time*5),0),{.17f,.22f,.17f},lamp,time,1);
+    }
+
     if (!room.empty()) {
         for (auto& vertex : room) {
             vertex.point = foldPivot+turnWithRoom(vertex.point-foldPivot);
@@ -465,40 +513,10 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
         unsigned tint = 0xff7c4d;
         for (float side : {-1.f,1.f}) block(tile+Vec{0,.089f,0},{.66f,.031f,.049f},tint,side*pi/4,2);
     }
-    for (const auto& hunter : frame.hunt.hunters) {
-        float phase = frame.overlay.screen == Screen::replay ? progress : hunter.motion;
-        Vec origin = mix(location(hunter.previous),location(hunter.position),phase);
-        float bob = .035f*std::sin(time*6.f)+.08f*std::sin(phase*pi);
-        float yaw = std::atan2(float(hunter.facing.col),float(hunter.facing.row));
-        if (rotating && level.inFold(hunter.position)) {
-            origin = foldPivot+turnWithRoom(location(hunter.position)-foldPivot);
-            yaw += foldAngle;
-        }
-        auto claw = [&](const Mesh& mesh, Vec offset, Vec size, unsigned tint, float glow = 0.f, float tilt = 0.f) {
-            float cosine = std::cos(yaw), sine = std::sin(yaw);
-            Vec center = origin+Vec{cosine*offset.x+sine*offset.z,offset.y+bob,-sine*offset.x+cosine*offset.z};
-            put(mesh,center,size,tint,yaw,glow,tilt);
-        };
-        claw(models.crown,{0,.37f,0},{.82f,.52f,.86f},0x572045);
-        claw(models.crown,{0,.36f,.36f},{.64f,.53f,.54f},0x69325e);
-        claw(models.spire,{0,.62f,-.19f},{.37f,.39f,.41f},0x793760);
-        claw(models.crown,{0,.23f,.53f},{.45f,.17f,.31f},0x2c1939);
-        for (float side : {-1.f,1.f}) {
-            claw(models.beacon,{side*.151f,.43f,.562f},{.108f,.12f,.09f},0xff9258,1.f);
-            claw(models.cone,{side*.254f,.74f,.30f},{.19f,.44f,.22f},0xeb9778,0.f,-side*.31f);
-            claw(models.crown,{side*.31f,.16f,.20f},{.24f,.24f,.38f},0x4d2546);
-            claw(models.crown,{side*.31f,.17f,-.32f},{.22f,.23f,.33f},0x4d2546);
-        }
-        if (hunter.approach && !frame.hunt.caught && !frame.game.won()) {
-            Vec mark = location(*hunter.approach);
-            unsigned color = std::sin(time*28.f) > 0 ? 0xff9854 : 0xf94a58;
-            for (float side : {-1.f,1.f}) {
-                block(mark+Vec{side*.37f,.076f,0},{.051f,.05f,.76f},color,0,2);
-                block(mark+Vec{0,.076f,side*.37f},{.76f,.05f,.051f},color,0,2);
-            }
-        }
-    }
     Vec player = mix(location(frame.previous.hero),location(state.hero),progress);
+    bool hurtFlash = frame.game.invulnerable > 0.f && int(time*12)%2 == 0;
+    if (frame.game.invulnerable > 0.f) player.x += .035f*std::sin(time*42);
+    unsigned shell = hurtFlash ? style.hot : ivory;
     const bool walking = !(frame.previous.hero == state.hero);
     float stride = walking ? std::sin(progress*pi) : 0.f;
     float startYaw = std::atan2(float(frame.previous.facing.col),float(frame.previous.facing.row));
@@ -512,17 +530,17 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
         put(mesh,player+turned,size,tint,angle+yaw,material,tilt);
     };
     float idle = std::sin(time*3.2f);
-    float hop = frame.game.won() ? .20f*std::abs(std::sin(time*5)) : .11f*stride;
+    float hop = frame.game.won() && !frame.game.gameOver() ? .20f*std::abs(std::sin(time*5)) : .11f*stride;
     actor(models.post,player+Vec{0,.024f,.055f},{.84f,.03f,.72f},ink);
     player.y += hop;
     constexpr unsigned scarves[] = {0xe5292a,0xff6477,0xff7227,0x05a7a7};
-    unsigned scarf = scarves[world];
+    unsigned scarf = hurtFlash ? style.hot : scarves[world];
     for (float side : {-1.f,1.f}) {
         actor(models.ball,player+Vec{side*.15f,.14f,.05f+side*.13f*stride},{.26f,.24f,.33f},ink);
         actor(models.crown,player+Vec{side*.32f,.36f+hop,.05f-side*.1f*stride},
             {.22f,.28f,.22f},ivory,0,0,-side*(.22f+hop*3));
     }
-    actor(models.spire,player+Vec{0,.36f,0},{.63f,.43f,.58f},0x174663,pi/6);
+    actor(models.spire,player+Vec{0,.36f,0},{.63f,.43f,.58f},hurtFlash ? style.hot : 0x174663,pi/6);
     actor(models.post,player+Vec{0,.5f,0},{.71f,.16f,.67f},scarf,0,.16f);
     for (int strip = 0; strip < 3; ++strip) {
         float wave = std::sin(time*4-strip*.64f);
@@ -531,11 +549,11 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
     }
 
     Vec head = player+Vec{0,.83f+idle*.024f,.025f};
-    actor(models.ball,head,{.91f,.79f,.82f},ivory);
+    actor(models.ball,head,{.91f,.79f,.82f},shell);
     for (float side : {-1.f,1.f}) {
         float tilt = -side*(.34f+.065f*idle);
         Vec ear = head+Vec{side*.294f,.284f,-.032f};
-        actor(models.cone,ear,{.315f,.50f,.34f},ivory,0,0,tilt);
+        actor(models.cone,ear,{.315f,.50f,.34f},shell,0,0,tilt);
         actor(models.cone,ear+Vec{0,.045f,.073f},{.19f,.29f,.22f},0xff835c,0,.25f,tilt);
         actor(models.spire,ear+Vec{side*.071f,.185f,0},{.12f,.147f,.128f},ink,0,0,tilt);
     }

@@ -103,12 +103,126 @@ static void mechanics() {
         && evaluate(room.current(),room.state).open(), "Continue after full rotation");
     check(room.undo() && room.state.fold == 0
         && !evaluate(room.current(),room.state).open(), "Rotation undo");
+    Game guard(parse("guard\ntest\nGUARD 0.2 2 1 3 1\nGUARD 0.3 1 2 2 2\n#####\n#@..#\n#...G\n#####"));
+    check(guard.health == Game::maxHealth && guard.level.guards.size() == 2
+        && guard.level.guards[0].path.size() == 2, "Parse multiple guards");
+    check(guard.move('R') && guard.touchGuard(guard.level.initial,1)
+        && guard.health == 2 && guard.guards[0].waiting, "Guard contact costs one health and stops");
+    GuardState stopped = guard.guards[0];
+    guard.tick(.1f);
+    check(guard.guards[0].index == stopped.index && guard.guards[0].phase == stopped.phase,
+        "Waiting guard stays in place");
+    check(!guard.touchGuard(guard.level.initial,1) && guard.health == 2,
+        "Waiting guard cannot deal repeated damage");
+    State atGuard = guard.state;
+    check(guard.move('L') && !guard.touchGuard(atGuard,1) && !guard.guards[0].waiting,
+        "Guard resumes after hero moves away");
+    State away = guard.state;
+    check(guard.move('R') && guard.touchGuard(away,1) && guard.health == 1, "Second hit");
+    atGuard = guard.state;
+    check(guard.move('L') && !guard.touchGuard(atGuard,1) && !guard.guards[0].waiting,
+        "Move away after second hit");
+    away = guard.state;
+    check(guard.move('R') && guard.touchGuard(away,1) && guard.gameOver(), "Third hit ends game");
+    check(!guard.undo() && !guard.move('L'), "Game over requires reset");
+    guard.reset();
+    check(guard.health == Game::maxHealth && guard.history.empty() && guard.guards.size() == 2
+        && guard.guards[0].index == 0 && guard.guards[0].phase == 0
+        && !guard.guards[0].waiting, "Reset restores health and all patrols");
+    guard.tick(.1f);
+    check(guard.guardPose(0).portion > .49f && guard.guardPose(0).portion < .51f,
+        "Guard moves with real time");
+    guard.tick(.1f);
+    check(guard.guards[0].index == 1 && guard.guards[0].direction == -1,
+        "Guard turns at route end");
+    guard.reset();
+    guard.tick(.1f);
+    guard.state.boxes.push_back({'B',{3,1},0});
+    guard.tick(.01f);
+    GuardPose reversed = guard.guardPose(0);
+    check(guard.guards[0].direction == -1 && reversed.from.col == 3
+        && reversed.to.col == 2 && reversed.portion > .5f,
+        "Guard reverses immediately without entering a box tile");
+    Level coinMap = parse("coins\ntest\n#####\n#@.G#\n#####");
+    coinMap.coinsEnabled = true;
+    Game coinGame(coinMap);
+    check(coinGame.coins.size() == 1 && coinGame.coinCount == 0, "Generate coins on empty tiles");
+    check(coinGame.move('R') && coinGame.coinCount == 1 && coinGame.coins[0].collected,
+        "Moving onto a coin collects it");
+    coinGame.collectCoins();
+    check(coinGame.coinCount == 1, "A collected coin cannot be collected twice");
+    check(coinGame.undo() && coinGame.coinCount == 1 && coinGame.coins[0].collected,
+        "Undo does not restore collected coins");
+    coinGame.reset();
+    check(coinGame.coinCount == 0 && coinGame.coins.size() == 1
+        && !coinGame.coins[0].collected, "Reset restores coins and clears the counter");
 }
 
 int main(int argc, char** argv) try {
     mechanics();
+    int chapter = 0;
+    const int expectedGuards[] = {0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,2,2,2,1,1};
     for (const Level& level : load(argc > 1 ? argv[1] : "levels")) {
         Game game(level);
+        check(game.health == Game::maxHealth, "Every level starts with three health");
+        check(int(level.guards.size()) == expectedGuards[chapter], "Unexpected guard count");
+        for (const Patrol& patrol : level.guards)
+            check(patrol.path.size() >= 6, "Patrol route is too short");
+        check(level.coinsEnabled == (chapter >= 10), "Coins must only appear in stages 11-20");
+        if (level.coinsEnabled) {
+            check(int(game.coins.size()) == Game::coinsPerLevel, "Wrong coin count");
+            std::set<int> coinTiles;
+            for (const Coin& coin : game.coins) {
+                check(coinTiles.insert(level.key(coin.pos)).second, "Duplicate coin tile");
+                check(level.at(coin.pos) == '.' && !(coin.pos == level.initial.hero)
+                    && level.initial.boxAt(coin.pos) < 0, "Coin spawned on an occupied tile");
+            }
+            Game collected(level);
+            collected.state.hero = foldedCell(level,collected.coins.front().pos,0);
+            collected.collectCoins();
+            check(collected.coinCount == 1, "Stage coin collection failed");
+            collected.reset();
+            check(collected.coinCount == 0 && int(collected.coins.size()) == Game::coinsPerLevel,
+                "Stage reset must reset coins");
+        } else check(game.coins.empty() && game.coinCount == 0, "Early stage contains coins");
+        ++chapter;
+        if (level.title == "Foldlight Omega") {
+            const Patrol& patrol = level.guards.front();
+            int outside = -1, inside = -1;
+            for (int index = 0; index+1 < int(patrol.path.size()); ++index) {
+                if (level.inFold(patrol.path[index]) == level.inFold(patrol.path[index+1])) continue;
+                if (level.inFold(patrol.path[index])) { inside = index; outside = index+1; }
+                else { outside = index; inside = index+1; }
+            }
+            check(outside >= 0 && inside >= 0, "Omega patrol must cross the island edge");
+            Game island(level);
+            check(island.foldRoom(), "Rotate Omega with boxes in their correct folded positions");
+            island.guards[0].index = inside;
+            island.guards[0].direction = outside-inside;
+            island.tick(.1f);
+            check(island.guards[0].direction == inside-outside
+                && island.guards[0].phase > 0 && !island.guards[0].waiting,
+                "Guard turns back into the rotated island");
+            Cell expected = foldedCell(level,patrol.path[inside],1);
+            check(island.guardPose(0).from == expected, "Island guard rotates with the room");
+            island.guards[0].index = inside;
+            island.guards[0].direction = outside-inside;
+            island.guards[0].phase = 0;
+            check(island.undo() && island.state.fold == 0, "Restore Omega before reconnecting the route");
+            island.tick(.1f);
+            check(island.guards[0].direction == outside-inside && island.guards[0].phase > 0,
+                "Guard reconnects the full route after the island returns");
+            Game crossing(level);
+            crossing.guards[0].index = outside;
+            crossing.guards[0].direction = inside-outside;
+            crossing.guards[0].phase = .25f;
+            check(crossing.foldRoom() && crossing.state.fold == 1
+                && crossing.guards[0].phase == 0, "Rotation is allowed during an edge crossing");
+            crossing.coins = {{patrol.path[inside],false}};
+            crossing.state.hero = expected;
+            crossing.collectCoins();
+            check(crossing.coinCount == 1, "Folded island coin rotates and remains collectible");
+        }
         check(!evaluate(level, game.state).open(), "Door starts open");
         std::string path = solve(level);
         for (char action : path) check(action == 'F' ? game.foldRoom() : game.move(action), "Replay failed");

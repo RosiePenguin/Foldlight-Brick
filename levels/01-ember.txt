@@ -1,5 +1,5 @@
 Ember Vault
-Weight both seals
+PUSH BOTH BOXES ONTO THE SQUARE SEALS
 #########
 #....#..#
 #..B.p..#

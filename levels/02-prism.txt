@@ -1,5 +1,5 @@
 Prism Wells
-Aim the mirror
+PUSH THE MIRROR INTO THE BEAM TO TURN LIGHT
 #########
 #....R..#
 #..#....#

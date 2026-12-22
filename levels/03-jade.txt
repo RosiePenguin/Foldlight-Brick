@@ -1,5 +1,5 @@
 Jade Foundry
-Slide along rails
+LONG BOXES SLIDE ONLY ALONG THEIR RAILS
 #########
 #.....p.#
 #.h..p..#

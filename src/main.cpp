@@ -37,15 +37,17 @@ static int play(int argc, char** argv) {
         else if (option == "--capture") recording = true;
         else if (option == "--stage" && index+1 < argc) chapter = std::stoi(argv[++index])-1;
         else if (option == "--moves" && index+1 < argc) replay = argv[++index];
-        else throw std::runtime_error("Use --brick --es --stage N --moves UDLR --capture");
+        else throw std::runtime_error("Use --brick --es --stage N --moves UDLRF --capture");
     }
 
     auto levels = load("levels");
     int count = int(levels.size());
     if (chapter < 0 || chapter >= count) throw std::runtime_error("Invalid stage");
     Game game(levels[chapter]);
-    for (char action : replay)
-        if (!game.move(action)) throw std::runtime_error("Invalid replay");
+    for (char action : replay) {
+        bool moved = action == 'F' ? game.foldRoom() : game.move(action);
+        if (!moved) throw std::runtime_error("Invalid replay");
+    }
     State previous = game.state;
     Geometry models;
     View view;
@@ -101,9 +103,20 @@ static int play(int argc, char** argv) {
         changed = -1;
         view = {};
         expires = 0;
+        notice.clear();
     };
+    auto restart = [&]() {
+        game.reset();
+        previous = game.state;
+        changed = -1;
+        expires = 0;
+        notice.clear();
+    };
+    Uint32 previousTicks = SDL_GetTicks();
     while (running) {
         Uint32 start = SDL_GetTicks();
+        float delta = std::min(.1f,(start-previousTicks)/1000.f);
+        previousTicks = start;
         float now = start/1000.f;
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -136,7 +149,9 @@ static int play(int argc, char** argv) {
             if (key == SDLK_UNKNOWN) continue;
             if (key == SDLK_ESCAPE) running = false;
             else if (key == SDLK_F12) snap = true;
-            else if (key == SDLK_TAB) {
+            else if (game.gameOver()) {
+                if (key == SDLK_r) restart();
+            } else if (key == SDLK_TAB) {
                 bool lab = !view.lab;
                 view = {};
                 view.lab = lab;
@@ -179,7 +194,9 @@ static int play(int argc, char** argv) {
                 State before = game.state;
                 bool moved = false;
                 if (key == SDLK_z || key == SDLK_BACKSPACE) moved = game.undo();
-                if (key == SDLK_r) { game.reset(); previous = game.state; changed = -1; }
+                if (key == SDLK_r) restart();
+                if (key == SDLK_f || (key == SDLK_RETURN && game.level.fold.enabled && !game.won()))
+                    moved = game.foldRoom();
                 if (key == SDLK_UP || key == SDLK_w) moved = game.move('U');
                 if (key == SDLK_DOWN || key == SDLK_s) moved = game.move('D');
                 if (key == SDLK_LEFT || key == SDLK_a) moved = game.move('L');
@@ -192,6 +209,11 @@ static int play(int argc, char** argv) {
         if (width < 1 || height < 1) { SDL_Delay(20); continue; }
         float portion = std::clamp((now-changed)/.16f,0.f,1.f);
         float progress = portion*portion*(3-2*portion);
+        game.tick(delta);
+        if (game.touchGuard(previous,progress)) {
+            notice = "HIT / HP "+std::to_string(game.health)+"/"+std::to_string(Game::maxHealth);
+            expires = now+1.f;
+        }
         draw(models,{game,previous,view,chapter,count,width,height,now,progress,handheld,now < expires ? notice : ""});
         if (snap) {
             std::string path = recording ? "preview-"+std::to_string(chapter+1)+".bmp" :

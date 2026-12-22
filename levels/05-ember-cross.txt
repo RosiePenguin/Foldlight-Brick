@@ -1,0 +1,10 @@
+Ember Corners
+ONE BOX UP / ONE LEFT / ONE RIGHT
+GUARD 0.62 4 2 8 2 8 4 6 4
+###########
+#....B..p.#
+#..#......#
+#....B....G
+#..#......#
+#@p.B..p..#
+###########

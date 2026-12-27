@@ -156,25 +156,15 @@ cmake --build build -j 4
 
 ## 掌机试玩与部署
 
-面向设备为 **TrimUI Brick Pro（TG4040）**。支持使用 Moonlight 串流电脑版，也提供 ARM64 独立运行包的构建和部署脚本。掌机模式默认关闭辉光，以降低渲染负担。
+**TrimUI Brick Pro（TG4040）原厂 1.1.2 已实测独立运行。** 通过 USB 把 20 关版本装进机身后，可以直接用掌机游玩，无需 TF 卡或电脑串流。掌机模式默认关闭辉光。
 
-### Moonlight 串流
+1. 在原厂主页选择「应用 → Foldlight」，按 **A**。首次安装后若无图标，请用系统菜单正常重启一次。
+2. 选 **CONTINUE** 继续，或选 **SELECT ISLAND** 后用十字键选关，按 **A** 确认。第一关按 **↑ → →** 可将上方木箱推到封印上。
+3. 退出时按 **Select** 回到游戏主菜单，选 **QUIT**，按 **A** 返回原厂系统。
 
-在 Windows 电脑运行 Sunshine，掌机连接同一可互访网络，并在 Moonlight 中进入 **Desktop**。先按几下掌机十字键，等待 Windows 识别手柄，再启动已构建的 Foldlight。
+首次安装、更新或排错请看 [USB 安装与按键指南](docs/BRICK.md)。掌机使用底部 USB-C 数据模式连接，电脑用 Zig 构建，在 PowerShell 里通过 ADB 部署。详见 [真机截图与测试记录](docs/TESTS.md)。
 
-完整配对、网络和手柄验证流程见 [Moonlight 串流试玩指南](docs/MOONLIGHT.md)。
-
-### ARM64 独立运行包
-
-安装 Zig 后，在仓库根目录的 Windows PowerShell 中执行。
-
-```powershell
-.\tools\build.ps1 -Target Brick -Zig zig
-```
-
-也可在具有 SDL2 开发头文件、Zig 及 ARM 软件包工具的 Linux / WSL 中使用 `bash tools/build-brick.sh`。
-
-生成的应用目录为 `dist/Brick/Apps/Foldlight/`。通过设备支持的 TF 卡、SSH 或 USB 调试方式安装，详细步骤与排查方法见 [掌机本地安装指南](docs/BRICK.md)。串流由电脑渲染，独立运行由掌机渲染，设备上的具体性能以实机记录为准。
+如需电脑渲染、掌机控制，请看 [Moonlight 串流指南](docs/MOONLIGHT.md)。先在掌机进入 **Desktop** 并按几下十字键，等 Windows 识别手柄后启动 Windows 版 Foldlight。
 
 ## 开发与验证
 

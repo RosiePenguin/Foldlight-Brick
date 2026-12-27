@@ -1,120 +1,106 @@
-# TrimUI Brick Pro 原厂接入
+# 在 TrimUI Brick Pro 上玩 Foldlight
 
-只想用掌机按键试玩，可直接看 [Moonlight 串流指南](MOONLIGHT.md)。该流程已验证 Windows 版能接收掌机输入。下面介绍把 ARM64 版安装到掌机、脱离电脑运行的步骤。
+**已经装好游戏？** 在原厂主页打开「应用 → Foldlight」，按 **A** 启动。首次安装后若菜单里只有原来的应用，请通过系统菜单正常重启一次，再翻到应用列表最后一页。以后可以拔掉数据线、关闭电脑，直接在掌机上玩。
 
-目标是让 Foldlight 在 TG4040 上独立运行。当前已构建 ARM64 应用，原厂 1.1.2 上还需要实测机身分区、菜单扫描、画面和按键。单凭设备信息里的内存容量无法判断有多少可写空间。
+我们在 **TG4040、原厂固件 1.1.2、无 TF 卡** 的设备上实测了 [20 关画面版 a83d3b9](https://github.com/RosiePenguin/Foldlight-Brick/commit/a83d3b91b8a9fcb63ec0d1728f6c833c8ee57145)。游戏装在机身存储，由掌机 GPU 渲染。仅在想用电脑渲染、掌机控制时才需要 [Moonlight 串流](MOONLIGHT.md)。
 
-## 先选传输方式
+## 开始和退出
 
-| 手边的条件 | 建议 |
+| 看到的界面 | 开始游戏 | 退出到原厂系统 |
+| --- | --- | --- |
+| 有主菜单的 `feature/b-rendering` 实测版 | 上下选 `CONTINUE` 继续，或选 `SELECT ISLAND`，用十字键选关，按 A 确认 | 关卡内按 Select 回主菜单，选 `QUIT` 后按 A |
+| 直接进入第一关的 `main` 版（`51603ba`） | 十字键开始移动，L / R 切换关卡 | 按 Select 退出 |
+
+**试一下第一关。** 从初始位置依次按 **↑ → →**，上面的木箱会压住一块封印。再按 **B** 撤销一步，或按 **X** 重开。推好两个箱子后走进出口，按 **A** 进入下一关。
+
+| 游戏内操作 | 默认手柄键 |
 | --- | --- |
-| 有助教提供的 SSH 登录方式 | 用 Windows PowerShell 通过 Wi-Fi 安装 |
-| 有 USB 数据线，设备支持并允许 ADB 调试 | 用底部 USB-C 数据模式，通过 ADB 安装 |
-| 有课程提供的原厂 TF 卡和读卡器 | 关机取卡，将 `dist/Brick/Apps/Foldlight` 整个文件夹复制到卡上已有的 `Apps` 目录，安全弹出后插回并开机 |
-| 无卡、无数据线、无 SSH 登录方式 | 先用 [Moonlight](MOONLIGHT.md) 试玩。独立运行需向助教确认安装入口或借数据线 |
-
-个人热点页面的密码只用于连接 Wi-Fi。Moonlight 串流由电脑渲染，掌机收画面并传回按键，无法验证本机 GLES 性能。USB 读卡模式与 ADB 调试是两个不同的功能。没有 TF 卡时，不能假定读卡模式开放了机身分区。无需格式化、刷机或修改系统启动文件。
-
-借机时可问助教「我们使用 TG4040 原厂 1.1.2，没有 TF 卡。请问课程提供哪种开发者登录或 USB 调试方式？原厂应用菜单能从机身的哪个目录启动自编译程序？」
-
-## 生成掌机包
-
-在 Windows PowerShell 进入仓库。如果源码在 WSL，按实际发行版和用户目录调整第一行。第二行只需在首次构建或源码更新时执行，已经看到 `Ready in dist/Brick/Apps/Foldlight` 可以跳过。
-
-~~~powershell
-Set-Location -LiteralPath '\\wsl$\Ubuntu-22.04\root\Foldlight-Brick'
-.\tools\build.ps1 -Target Brick -Zig zig
-~~~
-
-## Wi-Fi 与 SSH
-
-1. 掌机连到电脑的移动热点，或两台设备接入允许设备互访的局域网。保持亮屏，开启掌机「设置 → 开发者 → SSH」，从「设备信息 → Wi-Fi」读取当前 IP。休眠重连后 IP 可能变化。
-2. 在 Windows PowerShell 里操作。Windows 热点下，WSL 的网络有时无法直达掌机。下面假设助教提供的登录用户是 `root`。
-
-~~~powershell
-$ip = Read-Host 'Brick IP'
-.\tools\deploy-brick.ps1 "root@$ip"
-~~~
-
-3. 首次连接先核对主机指纹。出现密码提示表示已连接 SSH，仍需认证。在本机输入设备的 SSH 密码，输入时没有回显。没有登录方式时按 `Ctrl+C` 退出，不要尝试热点、GitHub 或 Ubuntu 的密码。用完可关掉 SSH 和热点。
-
-Linux 主机能直接连接掌机时，也可执行 `./tools/deploy-brick.sh root@192.168.1.42`，IP 换成当前值。需要 OpenSSH 客户端和 tar。
-
-## USB 数据线与 ADB
-
-1. 在 Windows 安装 [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools)。若解压在下载目录，可在当前 PowerShell 运行 `$env:Path = "$HOME\Downloads\platform-tools;$env:Path"`。按实际解压位置调整。
-2. 用能传数据的线连接底部 USB-C，选择「数据模式」，退出「USB 读卡模式」。若有 USB 调试选项，按课程授权开启，并在掌机上确认自己的电脑。
-3. 在仓库根目录运行 `adb devices`。只连接这一台 USB 调试设备。只有状态为 `device` 时才执行部署。列表为空时检查线材、端口和固件支持，显示 `unauthorized` 时先完成设备授权，显示 `offline` 时重新连接。
-
-~~~powershell
-.\tools\deploy-brick.ps1 -Usb
-~~~
-
-这条命令不使用 SSH。脚本检查设备状态、ARM64 架构和原厂目录，通过 ADB 发送临时包，再调用与 SSH 相同的安装脚本。具体固件是否支持此功能需要实机验证。
-
-## 安装后检查
-
-两种脚本默认尝试 `/mnt/UDISK/Apps/Foldlight`。只在确认目录对应的分区已挂载且可写后才解包，检查关卡和程序后再替换应用。若已有旧版，记下输出的 `Previous installation` 路径，可在退出游戏后用备份恢复。仅在装有 TF 卡时才选择 PowerShell 的 `-Storage SDCARD` 或给 Linux 脚本传第二个参数 `/mnt/SDCARD/Apps/Foldlight`。
-
-看到 `Installed` 表示文件已放好。重新进入「应用」查找 Foldlight，启动第一关后测试移动、撤销和退出。若无图标，先确认原厂菜单是否扫描这个目录。启动后黑屏或闪退，再按所用方式查看 `launch.log`。
-
-~~~powershell
-ssh "root@$ip" 'cat /mnt/UDISK/Apps/Foldlight/launch.log'
-~~~
-
-~~~powershell
-adb -d shell cat /mnt/UDISK/Apps/Foldlight/launch.log
-~~~
-
-应用目录应包含以下文件。
-
-~~~text
-Apps/Foldlight/
-  config.json    icon.png    launch.sh
-  foldlight      LICENSE
-  assets/beacon.obj
-  levels/index.txt
-  levels/01-ember.txt ... 04-fold.txt
-~~~
-
-## Linux 下的 ARM64 构建
-
-Ubuntu / WSL 使用 tools/build-brick.sh。脚本下载并校验 ARM64 SDL2 链接库，使用 Zig 生成 TG4040 所需的 AArch64 ELF。Windows PowerShell 仍可使用 tools/build.ps1 -Target Brick。
-
-~~~bash
-./tools/build-brick.sh
-~~~
-
-输出在 dist/Brick/Apps/Foldlight。程序依赖掌机自己的 SDL2、EGL 和 GLES 驱动。Linux 主机也可以安装原生 Linux 版 Zig 后运行 tools/build-brick.sh，ZIG 环境变量需要指向 Linux 版 Zig。
-
-~~~bash
-ZIG=/opt/zig/zig ./tools/build-brick.sh
-~~~
-
-若助教提供设备匹配的 SDK，应优先使用对应 sysroot 交叉构建并记录版本。
-
-## 按键校准
-
-程序支持 SDL GameController、原始 Joystick、方向帽和前两条摇杆轴。可在程序旁放 gamecontrollerdb.txt 提供适配。若 SDL 只识别为 Joystick，可在应用目录放 buttons.txt，每行写原始按钮号和目标逻辑编号。
-
-| 游戏操作 | 手柄预设 |
-| --- | --- |
-| 移动、推箱 | 十字键或左摇杆 |
+| 移动或推箱 | 十字键或左摇杆 |
 | 撤销、重开 | B、X |
-| 进入观察、截图 | Y、Start |
-| 退出、选关 | Select、L/R |
+| 旋转机关岛、通关后下一关 | A |
+| 上一关、下一关 | L、R |
+| 进入或退出观察模式 | Y |
+| 在观察模式转动视角、缩放 | 十字键、L / R |
+| 保存当前画面 | Start |
 
-## 第一轮排错
+表中使用 SDL 的逻辑键名。若方向键只转动镜头，先按 Y 回到解谜模式。不同系统的 ABXY 印字和逻辑键可能有差异。
 
-| 现象 | 检查方向 |
+## 第一次安装到机身
+
+### 1. 准备电脑和源码
+
+使用 Windows PowerShell。安装 [Git](https://git-scm.com/downloads/win)、[Zig](https://ziglang.org/download/) 和带 `dpkg-deb` 的 Ubuntu / WSL。首次构建需要联网下载并校验 SDL2 依赖。实测使用 Zig 0.17.1，脚本通过默认 WSL 发行版解包 ARM64 链接库。
+
+要试玩实测分支的 20 关画面版，首次运行下面两行。已经有这份源码的组员直接进入对应仓库根目录，确认能看到 `tools` 文件夹。
+
+```powershell
+git clone --branch feature/b-rendering https://github.com/RosiePenguin/Foldlight-Brick.git Foldlight-Preview
+Set-Location -LiteralPath .\Foldlight-Preview
+```
+
+```powershell
+git log -1 --oneline
+zig version
+wsl.exe -- dpkg-deb --version
+.\tools\build.ps1 -Target Brick -Zig zig
+```
+
+看到 `Ready in dist/Brick/Apps/Foldlight` 表示掌机包已生成。安装脚本会读取整个文件夹，包括 ARM64 程序、关卡、模型、图标和启动脚本。选用其他提交时请在相应源码目录重新构建。
+
+### 2. 用底部 USB-C 连接
+
+1. 下载 [Google SDK Platform-Tools 的 Windows 版](https://developer.android.com/tools/releases/platform-tools)，把解压出的 `platform-tools` 文件夹放到仓库的 `local` 目录，使 `local\platform-tools\adb.exe` 存在。系统已有可用的 ADB 时跳过下载和下面第一条命令。
+2. 掌机开机，底部 USB 选 **数据模式**，退出「USB 读卡模式」。用能传数据的线接到底部 USB-C，保持亮屏，只连接这一台 USB 调试设备。如有调试授权提示，请核对电脑后确认。
+3. 在同一个 PowerShell 窗口运行以下命令。第一行只对当前终端生效。
+
+```powershell
+$env:Path = "$((Resolve-Path -LiteralPath '.\local\platform-tools').Path);$env:Path"
+adb.exe devices
+adb.exe -d shell cat /etc/model
+adb.exe -d shell uname -m
+adb.exe -d shell df -h /mnt/UDISK
+```
+
+设备列表应有一行状态为 `device`，型号为 `TG4040`，架构为 `aarch64`，最后一条应能看到挂载的 `/mnt/UDISK`。只显示充电、没有 Windows 盘符也可能连接成功。无需打开 SSH、Wi-Fi 或移动热点，**不要选择「SD 格式化」**。
+
+### 3. 安装并刷新应用菜单
+
+退出正在运行的 Foldlight，再在仓库根目录执行以下命令。
+
+```powershell
+.\tools\deploy-brick.ps1 -Usb
+```
+
+看到 `Installed /mnt/UDISK/Apps/Foldlight` 表示文件已写入机身。先返回主页再进「应用」。**这台机器实测需要正常重启一次才出现图标。** 等安装结束、电量充足后再重启，进入「应用 → Foldlight」按 A。游戏启动后可脱离电脑使用。
+
+### 4. 以后更新关卡或画面
+
+在有跟踪分支且改动已保存的源码目录，用 `git pull --ff-only` 获取更新。若 `git status -sb` 显示 `HEAD (no branch)`，请先核对要构建的版本，或在新文件夹按第 1 步克隆指定分支。更新后重新构建掌机包，检查 ADB 连接，再执行第 3 步。普通游玩无需重复安装。
+
+安装脚本会检查 ARM64 架构、原厂目录、分区挂载和可写性。若目标目录已有旧版，记下 `Previous installation` 后的备份路径。需要保留游戏内截图、按键配置或日志时，更新前请先另存。
+
+## 遇到问题
+
+| 现象 | 下一步 |
 | --- | --- |
-| 菜单没有图标且无日志 | 确认固件是否扫描 /mnt/UDISK/Apps，并确认文件没有多套一层目录 |
-| SSH 连接超时 | 唤醒掌机，确认当前 IP、热点和 SSH 开关 |
-| SSH 出现密码提示 | 网络已通，需要设备提供的登录方式 |
-| UDISK 未挂载或不可写 | 停止安装，向助教确认原厂目录。不要强行挂载 |
-| 文件存在却显示 not found | 检查 AArch64、/lib/ld-linux-aarch64.so.1 和动态库 |
-| 找不到 libSDL2 | 核实设备实际库路径。脚本通过 LD_LIBRARY_PATH 优先使用系统库 |
-| SDL 或 GL 上下文失败 | 查看 launch.log，记录 SDL、EGL 和 GLES 错误 |
-| 按键不对 | 查看日志里的 Raw button，补充 buttons.txt |
+| 找不到 `adb.exe` | 检查解压层级，在新开的 PowerShell 窗口重新设置第 2 步的路径 |
+| `adb.exe devices` 为空或显示 `offline` | 唤醒掌机，确认底部数据模式，退出读卡模式，换数据线或 USB 口 |
+| 显示 `unauthorized` 或多台设备 | 在掌机上完成授权，断开其他 USB 调试设备 |
+| 分区未挂载或不可写 | 停止安装，向助教核对系统和存储位置，不强行挂载 |
+| 安装成功但没有图标 | 正常重启后翻到最后一页。仍无图标时，用下方命令检查目录、索引和文件层级 |
+| 图标可见但黑屏、闪退 | 尝试启动一次，再看 `launch.log` 末尾的 SDL、OpenGL ES、手柄及退出信息 |
+| 按键顺序异常 | 检查日志中的 `Device`。可在应用目录提供 SDL 的 `gamecontrollerdb.txt`。仅识别为原始摇杆时，`buttons.txt` 每行填原始按钮号和 SDL 逻辑编号 |
 
-已在 TG4040 原厂 1.1.2 上确认 Windows 移动热点能连接至 SSH 认证提示。暂未完成真机登录与应用启动。
+```powershell
+adb.exe -d shell ls -l /mnt/UDISK/Apps/Foldlight
+adb.exe -d shell cat /mnt/UDISK/Apps/Foldlight/levels/index.txt
+adb.exe -d shell tail -n 30 /mnt/UDISK/Apps/Foldlight/launch.log
+```
+
+尚未从菜单启动过时，日志可能还未生成。实测索引有 20 个关卡文件，启动日志显示 PowerVR Rogue GE8300、512 阴影贴图和 Xbox 360 Controller。更多信息见 [真机验证记录](TESTS.md)。
+
+## 其他安装方式
+
+- **Linux 构建**　安装原生 Zig、SDL2 开发头文件、curl 和 dpkg-deb 后，在仓库根目录执行 `bash tools/build-brick.sh`，输出目录相同。
+- **SSH**　有设备登录权限时，在同一可互访的网络下开启 SSH，核对主机指纹。PowerShell 执行 `.\tools\deploy-brick.ps1 root@192.168.1.42`，Linux 执行 `./tools/deploy-brick.sh root@192.168.1.42`。将示例地址改成掌机的当前 IP，使用设备管理员提供的账号和登录方式。
+- **TF 卡**　已有原厂资源卡时，关机取卡，把生成的 `Foldlight` 文件夹复制到卡上已有的 `Apps` 目录，安全弹出后插回开机。通过部署脚本写卡时，PowerShell 追加 `-Storage SDCARD` 或给 Linux 脚本传第二个参数 `/mnt/SDCARD/Apps/Foldlight`。

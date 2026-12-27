@@ -4,11 +4,19 @@
 
 ![四个真实游戏画面，分别展示双箱、激光、轨道与折桥](docs/chapters.png)
 
-**当前是可试玩的早期版本。** 每个主题一关，均能通关、撤销和重开。C++17 自写规则、几何、着色器和动画，SDL2 处理窗口、输入和图形上下文。桌面使用 OpenGL，掌机使用 OpenGL ES 2.0 接口。ARM64 已完成交叉编译，仍需在 TG4040 原厂机上验证。
+**当前关卡索引包含 20 关。** C++17 实现网格规则、几何、着色器和动画，SDL2 处理窗口、输入和图形上下文。桌面使用 OpenGL，掌机使用 OpenGL ES 2.0 接口。已在原厂掌机上验证下方标明的画面分支。
 
-[四关字符图与玩法](docs/LEVELS.md) · [系统设计](docs/DESIGN.md) · [Moonlight 串流试玩](docs/MOONLIGHT.md) · [掌机本地安装](docs/BRICK.md) · [三人分工与演示](docs/PLAN.md) · [验证记录](docs/TESTS.md)
+[关卡与玩法](docs/LEVELS.md) · [系统设计](docs/DESIGN.md) · [掌机独立运行](docs/BRICK.md) · [Moonlight 串流](docs/MOONLIGHT.md) · [三人分工与演示](docs/PLAN.md) · [验证记录](docs/TESTS.md)
 
-## 用掌机串流试玩
+## 在掌机上玩
+
+**已经安装**　原厂主页进入「应用 → Foldlight」，按 A 启动。首次安装后找不到图标，请正常重启一次。装好后无需电脑、网络或 TF 卡。
+
+**第一次安装**　按 [USB 安装与按键指南](docs/BRICK.md) 从源码构建 ARM64 包，通过底部 USB-C 数据模式安装到机身。实测环境为 TrimUI Brick Pro（TG4040）原厂 1.1.2，使用 [画面分支的 a83d3b9 版本](https://github.com/RosiePenguin/Foldlight-Brick/commit/a83d3b91b8a9fcb63ec0d1728f6c833c8ee57145)。
+
+**版本差异**　当前 `main` 直接进入第一关，按 Select 退出。实测画面版有主菜单，选 `CONTINUE` 继续或 `SELECT ISLAND` 选关，退出时按 Select 回菜单，再选 `QUIT`。
+
+### 也可以用 Moonlight 串流
 
 已在 TrimUI Brick Pro 原厂 1.1.2 上用十字键控制 Windows 版 Foldlight。电脑负责渲染，掌机显示画面并回传按键。无需 TF 卡、SSH 或数据线。
 
@@ -42,7 +50,7 @@ ctest --test-dir build --output-on-failure
 ./build/foldlight
 ```
 
-`ctest` 会检查四关能否通关，以及模型导出再读入后是否一致。最后一行打开游戏窗口。WSLg 下默认使用 Mesa 软件渲染，有 X11 显示时优先使用 X11。若遇到黑屏，可在项目根目录运行 `SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1 ./build/foldlight`。
+`ctest` 会检查关卡可解性，以及模型导出再读入后是否一致。最后一行打开游戏窗口。WSLg 下默认使用 Mesa 软件渲染，有 X11 显示时优先使用 X11。若遇到黑屏，可在项目根目录运行 `SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1 ./build/foldlight`。
 
 ### Windows 10 / 11 · PowerShell
 
@@ -75,7 +83,7 @@ Set-Location -LiteralPath '.\dist\Windows\Foldlight'
 | --- | --- | --- |
 | 每按一次移动或推一格 | 方向键或 WASD | 十字键或左摇杆 |
 | 撤销、重开 | Z、R | B、X |
-| 通关后前往下一关 | Enter | A |
+| 旋转机关岛、通关后前往下一关 | F 或 Enter 旋转，Enter 进入下一关 | A |
 | 选关 | 1–4 或 Q / E | L / R 肩键 |
 | 进入或退出观察模式 | Tab | Y |
 | 保存当前帧、退出 | F12、Esc | Start、Select |

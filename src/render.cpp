@@ -250,6 +250,10 @@ static void screenPass(const Target& target, int pass, GLuint source, GLuint hal
 void draw(const Geometry& models, const Frame& frame) {
     const View& view = frame.view;
     const auto& level = frame.game.level;
+    // Unit vertical component for both shadow passes. Shrine crates are
+    // roughly 0.8 tiles high, so their tops project one tile to the east.
+    const Vec sun = level.hasLightSeals && !view.studio
+        ? Vec{-1.25f,1,0} : Vec{-.68f,1,.51f};
     const float extent = float(std::max(level.width(),level.height())+4);
     Target display{0,0,0,frame.width,frame.height};
     int wide = std::max(1,frame.width/4), tall = std::max(1,frame.height/4);
@@ -278,6 +282,7 @@ void draw(const Geometry& models, const Frame& frame) {
         ClearColor(1,1,1,1);
         Clear(GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT);
         use(shadowProgram);
+        vector("sunVector",sun);
         scalar("extent",extent);
         DrawArrays(GL_TRIANGLES,0,GLsizei(batch.size()));
     }
@@ -300,6 +305,7 @@ void draw(const Geometry& models, const Frame& frame) {
     vertices(buffer);
     use(worldProgram);
     samplers(texture,shade ? shadow.image : texture);
+    vector("sunVector",sun);
     scalar("overlay",0);
     scalar("extent",extent);
     scalar("shadowStep",shade ? 1.f/shadow.width : 0);

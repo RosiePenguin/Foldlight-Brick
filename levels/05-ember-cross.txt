@@ -1,8 +1,8 @@
 Ember Corners
-ONE BOX UP / ONE LEFT / ONE RIGHT
+BOX SHADOWS FALL ONE TILE RIGHT / SHADE THE MOON
 GUARD 0.62 4 2 8 2 8 4 6 4
 ###########
-#....B..p.#
+#....B..M.#
 #..#......#
 #....B....G
 #..#......#

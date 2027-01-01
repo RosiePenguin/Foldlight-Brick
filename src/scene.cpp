@@ -200,6 +200,32 @@ void buildScene(Batch& batch, const Geometry& models, const Frame& frame) {
                         put(models.fin,pos+Vec{.22f+blade*.058f,.052f,-.28f},{.055f,.14f,.055f},
                             0x639246,0,0,(blade-1)*.45f);
             }
+            if (type == 'M' || type == 'S') {
+                const bool moon = type == 'M';
+                const bool active = state.lightSealActive(tile,type);
+                const unsigned mark = moon ? 0xe1d5ff : (active ? 0xffe265 : 0xf19635);
+                const unsigned rim = active ? style.signal : (moon ? 0x9863d4 : 0xe56b32);
+                const float glow = active ? .86f+.12f*std::sin(time*4) : .38f;
+                // Keep the inlaid glyph legible even in the crate's shadow.
+                put(models.post,pos+Vec{0,.025f,0},{.96f,.05f,.96f},rim,0,glow);
+                put(models.post,pos+Vec{0,.058f,0},{.78f,.035f,.78f},ink,0,1);
+                if (moon) {
+                    put(models.post,pos+Vec{-.015f,.085f,0},{.55f,.025f,.55f},mark,0,1);
+                    put(models.post,pos+Vec{.092f,.103f,-.066f},{.445f,.02f,.445f},ink,0,1);
+                } else {
+                    put(models.post,pos+Vec{0,.085f,0},{.32f,.03f,.32f},mark,0,1);
+                    for (int ray = 0; ray < 8; ++ray) {
+                        float angle = ray*pi/4;
+                        Vec offset{.269f*std::cos(angle),.085f,.269f*std::sin(angle)};
+                        block(pos+offset,{.13f,.03f,.062f},mark,-angle,1);
+                    }
+                }
+                if (active) for (int i = 0; i < 4; ++i) {
+                    float angle = time*1.4f+i*pi/2;
+                    Vec offset{.43f*std::cos(angle),.105f,.43f*std::sin(angle)};
+                    put(models.beacon,pos+offset,{.094f,.15f,.094f},style.signal,angle,2);
+                }
+            }
             if (type == 's' || type == 'p') {
                 bool pressed = state.boxAt(tile) >= 0;
                 bool wasPressed = frame.previous.boxAt(tile) >= 0;

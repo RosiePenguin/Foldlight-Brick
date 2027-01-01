@@ -33,7 +33,7 @@ varying vec3 surface, world, face;
 varying vec2 texCoord;
 varying float kind;
 uniform sampler2D pattern, shadowMap;
-uniform vec3 lamp, depthAxis, finish, lightColor;
+uniform vec3 lamp, depthAxis, finish, lightColor, sunVector;
 uniform float power, toon, overlay, normalViz, tiles, shadowStep, extent;
 float visible(vec2 coord, float depth) {
     vec2 packedDepth = texture2D(shadowMap,coord).rg;
@@ -41,7 +41,7 @@ float visible(vec2 coord, float depth) {
 }
 float sunlight(vec3 pos) {
     if (shadowStep <= 0.0) return 1.0;
-    vec2 coord = (pos.xz + vec2(.68,-.51)*pos.y)/extent+.5;
+    vec2 coord = (pos.xz - sunVector.xz*pos.y)/extent+.5;
     float depth = .5-pos.y*.2-.004;
     vec2 delta = vec2(.55,.55)*shadowStep;
     return .25*(visible(coord+delta,depth)+visible(coord-delta,depth)
@@ -81,7 +81,7 @@ void main() {
     float diffuse = max(dot(axis,light),0.0);
     float strength = power*11.0/(7.0+dot(delta,delta));
     float highlight = specular*pow(max(dot(axis,halfway),0.0),gloss)*step(.001,diffuse);
-    float sun = max(dot(axis,normalize(vec3(-.68,1.0,.51))),0.0);
+    float sun = max(dot(axis,normalize(sunVector)),0.0);
     float direct = sun*sunlight(world+axis*.022);
     vec3 energy = vec3(.31,.33,.41)+vec3(.63,.60,.56)*direct+lightColor*strength*diffuse;
     if (toon > .5) energy = floor(energy*4.0+.45)*.25;
@@ -98,8 +98,9 @@ constexpr const char* shadowVertex = R"(
 attribute vec3 point;
 attribute float effect;
 uniform float extent;
+uniform vec3 sunVector;
 void main() {
-    vec2 plane = point.xz + vec2(.68,-.51)*point.y;
+    vec2 plane = point.xz - sunVector.xz*point.y;
     gl_Position = vec4(2.0*plane/extent,-.4*point.y,1.0);
     if (effect > 1.5) gl_Position.z = 2.0;
 }

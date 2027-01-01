@@ -26,6 +26,10 @@ static std::string solve(const Level& level) {
     if (level.title == "Spectrum Workshop")
         return "DDRRDDDDRRRUURUULUUURRLLDDDRDDLDDLLLUUUULLUU"
                "RLDDRDDDDRRRRRRULUUURULDDRRRRR";
+    // The two shrine crates multiply the search space of the optical puzzle.
+    if (level.title == "Chromatic Twins")
+        return "DDDRDDLDDRUUUDDDDRRRRRRRRRRUULLLLLRRRRR"
+               "UUUULLLLLRRRUULRRRDDDDRR";
     if (level.title == "Folded Foundry")
         return "URRRRURRDDRUDDUULULDLDRRULLLLFFFDRRRRRRRURRR";
     std::queue<std::pair<State, std::string>> queue;
@@ -56,6 +60,22 @@ static void mechanics() {
     Game plates(parse("seal\ntest\n#######\n#@Bp.G#\n#######"));
     check(plates.move('R') && evaluate(plates.level, plates.state).open(), "Open door");
     check(plates.move('R') && !evaluate(plates.level, plates.state).open(), "Release plate");
+    Game moon(parse("moon\ntest\n########\n#@B.M.G#\n########"));
+    check(!evaluate(moon.level,moon.state).open(), "A box two tiles away cannot shade a moon");
+    check(moon.move('R') && evaluate(moon.level,moon.state).open(), "Moon opens in the box shadow");
+    check(moon.move('R') && !evaluate(moon.level,moon.state).open(), "Do not cover the moon");
+    check(moon.undo() && evaluate(moon.level,moon.state).open(), "Undo restores moonlight puzzle");
+    moon.reset();
+    check(!evaluate(moon.level,moon.state).open(), "Reset removes the shadow");
+    Game sun(parse("sun\ntest\n########\n#@BS..G#\n########"));
+    check(!evaluate(sun.level,sun.state).open(), "Sun is in shadow");
+    check(sun.move('R') && !evaluate(sun.level,sun.state).open(), "Do not cover the sun");
+    check(sun.move('R') && evaluate(sun.level,sun.state).open(), "Hero and box to the east do not shade sun");
+    Game both(parse("both\ntest\n#########\n#@BM.S.G#\n#########"));
+    auto light = evaluate(both.level,both.state);
+    check(light.total == 2 && light.shadedMoons == 1 && light.litSuns == 1 && light.open(),
+          "Both light seals contribute to the gate");
+    check(both.move('R') && !evaluate(both.level,both.state).open(), "Losing one seal closes gate");
     Game rail(parse("rail\ntest\n######\n#..@.#\n#.h..G\n######"));
     check(!rail.move('D'), "Perpendicular push at tail");
     Game end(parse("wall\ntest\n######\n#@h.#G\n######"));
@@ -164,6 +184,12 @@ int main(int argc, char** argv) try {
     const int expectedGuards[] = {0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,2,2,2,1,1};
     for (const Level& level : load(argc > 1 ? argv[1] : "levels")) {
         Game game(level);
+        const auto locks = evaluate(level,game.state);
+        check(level.hasLightSeals == (chapter == 10 || chapter == 15)
+              && locks.moons == int(chapter == 10 || chapter == 15)
+              && locks.suns == int(chapter == 15), "Unexpected shrine light seals");
+        if (level.hasLightSeals)
+            check(!locks.shadedMoons && !locks.litSuns, "Each light seal should need a move");
         check(game.health == Game::maxHealth, "Every level starts with three health");
         check(int(level.guards.size()) == expectedGuards[chapter], "Unexpected guard count");
         for (const Patrol& patrol : level.guards)

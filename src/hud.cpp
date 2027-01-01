@@ -263,6 +263,19 @@ void buildHud(Batch& batch, const Frame& frame) {
                 fitted("COINS "+std::to_string(frame.game.coinCount)+"/"+
                     std::to_string(frame.game.coins.size()),pad+43*unit,34*unit,47*unit,small,0xffd36b);
         }
+        if (frame.game.level.hasLightSeals) {
+            float x = width-pad;
+            auto sealStatus = [&](const char* name, int count, int total, unsigned color) {
+                if (!total) return;
+                x -= 51*unit;
+                ribbon(x,31*unit,51*unit,13*unit,panel);
+                fitted(std::string(name)+" "+std::to_string(count)+"/"+std::to_string(total),
+                       x+4*unit,34*unit,43*unit,small,count == total ? style.signal : color);
+                x -= 3*unit;
+            };
+            sealStatus("SUN",signals.litSuns,signals.suns,0xffc33c);
+            sealStatus("MOON",signals.shadedMoons,signals.moons,0xe1d5ff);
+        }
         float footer = std::min(width-2*pad,help.size()*6*small+16*unit);
         ribbon((width-footer)*.5f,height-16*unit,footer,13*unit,panel);
     }

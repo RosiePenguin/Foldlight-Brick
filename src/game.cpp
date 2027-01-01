@@ -27,6 +27,14 @@ int State::boxAt(Cell tile) const {
     return -1;
 }
 
+bool State::lightSealActive(Cell tile, char seal) const {
+    // The shrine sun shines from the west. Only boxes cast puzzle shadows,
+    // even when the GPU shadow map is disabled or the camera has turned.
+    if (boxAt(tile) >= 0) return false;
+    bool shaded = boxAt(tile+Cell{-1,0}) >= 0;
+    return (seal == 'M' && shaded) || (seal == 'S' && !shaded);
+}
+
 char Level::at(Cell tile) const {
     if (tile.col < 0 || tile.row < 0 || tile.col >= width() || tile.row >= height()) return '#';
     return grid[tile.row][tile.col];
@@ -110,6 +118,7 @@ Level parse(const std::string& source) {
                 level.exit = tile;
             } else if (token == 's') ++switches;
             else if (token == '=') ++bridges;
+            else if (token == 'M' || token == 'S') level.hasLightSeals = true;
             else if (std::string("#.p>R<~:*abc").find(token) == std::string::npos)
                 throw std::runtime_error("Unknown tile");
             if (token == '>') level.emitterDirections[level.key(tile)] = {1,0};
@@ -251,6 +260,14 @@ Signals evaluate(const Level& level, const State& state) {
             if (type == 'R' || type == 'p' || type == 's' || type == 'a' || type == 'b' || type == 'c')
                 ++signals.total;
             if (type == 'p' && state.boxAt(tile) >= 0) ++signals.active;
+            if (type == 'M') {
+                ++signals.moons;
+                if (state.lightSealActive(tile,type)) ++signals.shadedMoons;
+            }
+            if (type == 'S') {
+                ++signals.suns;
+                if (state.lightSealActive(tile,type)) ++signals.litSuns;
+            }
             if (type == 'a' || type == 'b' || type == 'c') {
                 int index = state.boxAt(tile);
                 char wanted = char('1'+(type-'a'));
@@ -262,7 +279,8 @@ Signals evaluate(const Level& level, const State& state) {
             }
         }
     signals.bridge = switches > 0 && switches == pressed;
-    signals.active += int(signals.lit.size())+pressed;
+    signals.total += signals.moons+signals.suns;
+    signals.active += int(signals.lit.size())+pressed+signals.shadedMoons+signals.litSuns;
     return signals;
 }
 
@@ -355,6 +373,7 @@ bool toggleFold(const Level& base, State& state) {
                 Cell tile = box.pos+Cell{right,down};
                 char type = next.at(tile);
                 bool floor = type == '.' || type == 'p' || type == 's'
+                    || type == 'M' || type == 'S'
                     || type == 'a' || type == 'b' || type == 'c';
                 int other = candidate.boxAt(tile);
                 if (!floor || tile == candidate.hero || (other >= 0 && other != index)) return false;

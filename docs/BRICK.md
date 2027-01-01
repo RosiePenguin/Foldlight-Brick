@@ -2,14 +2,11 @@
 
 **已经装好游戏？** 在原厂主页打开「应用 → Foldlight」，按 **A** 启动。首次安装后若菜单里只有原来的应用，请通过系统菜单正常重启一次，再翻到应用列表最后一页。以后可以拔掉数据线、关闭电脑，直接在掌机上玩。
 
-我们在 **TG4040、原厂固件 1.1.2、无 TF 卡** 的设备上实测了 [20 关画面版 a83d3b9](https://github.com/RosiePenguin/Foldlight-Brick/commit/a83d3b91b8a9fcb63ec0d1728f6c833c8ee57145)。游戏装在机身存储，由掌机 GPU 渲染。仅在想用电脑渲染、掌机控制时才需要 [Moonlight 串流](MOONLIGHT.md)。
+实测设备为 **TG4040，原厂固件 1.1.2，无 TF 卡**。当前 `main` 包含 20 关、修正后的机身键位和六关参考解。[测试记录](TESTS.md) 区分各次实机验证。电脑串流另见 [Moonlight](MOONLIGHT.md)。
 
 ## 开始和退出
 
-| 看到的界面 | 开始游戏 | 退出到原厂系统 |
-| --- | --- | --- |
-| 有主菜单的 `feature/b-rendering` 实测版 | 上下选 `CONTINUE` 继续，或选 `SELECT ISLAND`，用十字键选关，按 A 确认 | 关卡内按 Select 回主菜单，选 `QUIT` 后按 A |
-| 直接进入第一关的 `main` 版（`51603ba`） | 十字键开始移动，L / R 切换关卡 | 按 Select 退出 |
+主菜单选 `CONTINUE` 继续，或选 `SELECT ISLAND` 用十字键选关并按 A 确认。在关卡里按 Select 回主菜单，选 `QUIT` 按 A 回到原厂系统。
 
 **试一下第一关。** 从初始位置依次按 **↑ → →**，上面的木箱会压住一块封印。再按 **B** 撤销一步，或按 **X** 重开。推好两个箱子后走进出口，按 **A** 进入下一关。
 
@@ -40,11 +37,11 @@
 
 使用 Windows PowerShell。安装 [Git](https://git-scm.com/downloads/win)、[Zig](https://ziglang.org/download/) 和带 `dpkg-deb` 的 Ubuntu / WSL。首次构建需要联网下载并校验 SDL2 依赖。实测使用 Zig 0.17.1，脚本通过默认 WSL 发行版解包 ARM64 链接库。
 
-要试玩实测分支的 20 关画面版，首次运行下面两行。已经有这份源码的组员直接进入对应仓库根目录，确认能看到 `tools` 文件夹。
+首次获取源码时运行下面两行。已经有这份源码的组员直接进入对应仓库根目录，确认能看到 `tools` 文件夹。
 
 ```powershell
-git clone --branch feature/b-rendering https://github.com/RosiePenguin/Foldlight-Brick.git Foldlight-Preview
-Set-Location -LiteralPath .\Foldlight-Preview
+git clone https://github.com/RosiePenguin/Foldlight-Brick.git
+Set-Location -LiteralPath .\Foldlight-Brick
 ```
 
 ```powershell
@@ -84,7 +81,17 @@ adb.exe -d shell df -h /mnt/UDISK
 
 ### 4. 以后更新关卡或画面
 
-在有跟踪分支且改动已保存的源码目录，用 `git pull --ff-only` 获取更新。若 `git status -sb` 显示 `HEAD (no branch)`，请先核对要构建的版本，或在新文件夹按第 1 步克隆指定分支。更新后重新构建掌机包，检查 ADB 连接，再执行第 3 步。普通游玩无需重复安装。
+先退出游戏，确认掌机仍通过 USB 数据模式连接，且 `adb.exe` 在当前 PowerShell 的路径中。在仓库根目录运行 `git status -sb`，保存工作区改动后执行以下命令。
+
+```powershell
+git switch main
+git pull --ff-only
+.\tools\build.ps1 -Target Brick -Zig zig
+adb.exe devices
+.\tools\deploy-brick.ps1 -Usb
+```
+
+若拉取、构建或设备检查失败，先排查对应步骤，避免装入旧包。看到 `Installed` 后重新打开游戏。主菜单的 `REFERENCE SOLUTIONS` 应列出六关。
 
 安装脚本会检查 ARM64 架构、原厂目录、分区挂载和可写性。若目标目录已有旧版，记下 `Previous installation` 后的备份路径。需要保留游戏内截图、按键配置或日志时，更新前请先另存。
 

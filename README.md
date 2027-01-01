@@ -10,65 +10,37 @@
 
 [玩法介绍](#游戏玩法) · [快速开始](#快速开始) · [操作指南](#操作指南) · [图形学与渲染](#图形学与渲染) · [掌机试玩](#掌机试玩与部署)
 
-![Foldlight 四套主题的游戏实景，依次展示红枫神社、深海星宫、森谷风车和云上灯市](docs/chapters.png)
+![Foldlight 四套主题的游戏实景，依次展示枫火神社、深海星宫、森谷风车和云上灯市](docs/chapters.png)
 
-*当前版本实际运行截图，分别取自第 1、2、8、20 关。*
+*Windows 版游戏截图，按左上、右上、左下、右下顺序为第 11、2、10、20 关。*
 
 </div>
 
 ## 游戏玩法
 
-玩家操控一台戴围巾的猫耳机器人，在浮空岛屿上寻找出口。每张地图都有自己的机关组合，需要推动箱体、改变光路或调整地形，使所有封印同时生效，再走进开启的门。走错一步可以撤销，也可以随时重开关卡。
+控制戴红围巾的猫耳机器人，把箱子推到能让所有机关同时生效的位置。右上角出现 **GATE OPEN** 后，走进出口才算过关。第 1 关先按 **↑ → →**，可以看到上方箱子压住第一块封印。推错了随时撤销。
 
-- **压力与配对** — 将木箱推至压板，颜色配对关要求对应箱体到达同色封印。
-- **光影封印** — 枫火神社第 11、16 关中，箱影固定向地图右侧延伸一格。让箱影盖住月印，日印则要避开箱影。两种印上都不能放箱子。封印生效时外圈变成青色，右上角的 `MOON` 或 `SUN` 同步更新。
-- **光路解谜** — 推动斜镜、旋转镜和分束器，让激光抵达接收晶体。玻璃墙允许光线通过，会阻挡角色和箱体。
-- **华容道式滑动** — 双格长箱只能沿箭头所示的轴向移动。多根长箱互相挡住路径，需要提前安排推箱顺序并为角色保留退路。
-- **折桥与旋转岛屿** — 机关连接断开的道路，按键可以将特定岛屿旋转 90°，改变地形和光路的连接关系。
-- **实时巡逻守卫** — 后半程的守卫沿各自路线来回移动，接触角色会扣除生命。角色每关有 3 点生命，耗尽后需要重试。利用箱体挡路、观察巡逻节奏可以安全通过。
-- **金币收集** — 第 11–20 关随机生成金币，可在解谜和躲避守卫的同时收集，每关最多 8 枚。
-
-屏幕右上角显示步数和封印进度。所有封印点亮后显示 `GATE OPEN`，此时进入出口才算通关。
-
-## 四座岛屿
-
-| 主题 | 画面特色 |
+| 主题 | 代表玩法 |
 | --- | --- |
-| 🏮 **枫火神社 · Maple Shrine** | 红枫、鸟居、暖色灯笼和飘落的树叶 |
-| 💎 **深海星宫 · Tidal Orrery** | 蓝紫色晶体、发光水母、珊瑚与光学星环 |
-| 🌿 **森谷风车 · Clover Mill** | 松林、草地、旋转风车、花朵和木质滑车 |
-| 🌙 **云上灯市 · Lantern Sky** | 晚霞、浮空楼阁、云海和发光灯笼 |
+| 枫火神社 | 压板、配色与光影封印。第 11、16 关让箱影覆盖月印，第 16 关的日印还要见光，印上都不能放箱子。 |
+| 深海星宫 | 推开挡光箱，利用镜面和分束器点亮晶体。玻璃透光，角色和箱子无法穿过。 |
+| 森谷风车 | 双格长箱只能沿箭头滑动。第 10 关有七根长箱、三块压板，要为角色留出绕行空间。 |
+| 云上灯市 | 压开关接通折桥，站在岛外旋转地图模块，改变通道、激光方向和长箱轴向。 |
 
-20 个关卡交替使用四套主题。前 10 关集中于机关解谜，第 8、10 关分别包含 5 根、7 根互锁长箱。第 11 关开始加入守卫和金币，第 20 关综合考验旋转岛、光路与长箱操作。
+前 10 关专注机关。后 10 关增加巡逻守卫和随机金币，每关 3 点生命、8 枚金币，收集金币不影响通关。想看某关的操作步骤，可打开[全部 20 关与验证路线](docs/LEVELS.md)。
 
-<details>
-<summary>查看完整 20 关列表</summary>
-
-| 纯解谜（第 1–10 关） | 巡逻挑战（第 11–20 关） |
-| --- | --- |
-| 01 · Ember Vault | 11 · Ember Corners |
-| 02 · Prism Wells | 12 · Prism Pair |
-| 03 · Pair Depot | 13 · Paper Circuit |
-| 04 · Paper Tide | 14 · Spectrum Workshop |
-| 05 · Split Spectrum | 15 · Foldlight Core |
-| 06 · Folded Beacon | 16 · Chromatic Twins |
-| 07 · Turning Prism | 17 · Bridge Foundry |
-| 08 · Jade Foundry | 18 · Prism Causeway |
-| 09 · Glass Prism Maze | 19 · Folded Foundry |
-| 10 · Jade Trio | 20 · Foldlight Omega |
-
-</details>
+[系统设计与玩法说明](docs/DESIGN.md) · [原厂掌机安装](docs/BRICK.md) · [测试记录](docs/TESTS.md) · [分工与图形学演示](docs/PLAN.md)
 
 ## 快速开始
 
-当前 20 关整合版本位于 `feature/b-rendering` 分支。首次获取源码时可直接克隆该分支，已有仓库则在对应分支上执行 `git pull --ff-only` 更新。
+默认分支 `main` 已包含四种主题、20 关、光影封印和六关参考解。首次使用按下面的步骤从源码构建。已经克隆的组员先用 `git status -sb` 检查本地改动，保存后切到 `main` 并执行 `git pull --ff-only`，然后重新构建。
 
 ### Windows 10 / 11（PowerShell）
 
 安装 Git 和 64 位 MinGW-w64，确保 `git --version` 与 `g++ --version` 可正常执行。构建脚本会自动下载并校验 SDL2 开发包。
 
 ```powershell
-git clone --branch feature/b-rendering https://github.com/RosiePenguin/Foldlight-Brick.git
+git clone https://github.com/RosiePenguin/Foldlight-Brick.git
 Set-Location Foldlight-Brick
 .\tools\build.ps1 -Target Windows
 Set-Location -LiteralPath '.\dist\Windows\Foldlight'
@@ -84,7 +56,7 @@ Set-Location -LiteralPath '.\dist\Windows\Foldlight'
 ```bash
 sudo apt update
 sudo apt install -y git build-essential cmake libsdl2-dev
-git clone --branch feature/b-rendering https://github.com/RosiePenguin/Foldlight-Brick.git
+git clone https://github.com/RosiePenguin/Foldlight-Brick.git
 cd Foldlight-Brick
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j 4
@@ -97,7 +69,7 @@ cmake --build build -j 4
 
 游戏采用离散网格移动。建议第一次从主菜单的 **CONTINUE** 或 **SELECT ISLAND** 进入。选关界面可以直接选择所有 20 关。
 
-| 功能 | 键盘 | 手柄默认键位 |
+| 功能 | 键盘 | 掌机 / 手柄逻辑键 |
 | --- | --- | --- |
 | 移动 / 推箱 | 方向键或 WASD | 十字键 / 左摇杆 |
 | 撤销一步 | Z / Backspace | B |
@@ -114,28 +86,24 @@ cmake --build build -j 4
 
 ### 回放与现场演示
 
+![第 16 关逐步回放，画面上方显示下一步的方向](docs/replay.png)
+
 主菜单选 **REFERENCE SOLUTIONS**，可查看第 10、14、16、18、19、20 关的参考解。打开时停在起点，画面显示当前步数和下一步方向。用左右键逐步查看，或按 Enter（掌机 A）播放和暂停。演示只展示解谜路线，实玩时请根据巡逻守卫的位置停步等待。
 
 电脑上按 F9 可回放当前尝试。有参考解的关卡在第一步前按 F9，可直接打开该关的演示。
 
-| 回放操作 | 键盘 | 手柄默认键位 |
+| 回放操作 | 键盘 | 掌机 / 手柄逻辑键 |
 | --- | --- | --- |
 | 播放 / 暂停 | Enter / Space | A |
 | 后退 / 前进一个操作 | ← / → | 十字键左右 |
 | 微调回放进度 | ↑ / ↓ | 十字键上下 |
 | 改变回放速度 | Q / E | L / R 肩键 |
 | 切换环绕观察 | Tab | Y |
-| 返回菜单 | Esc / Z / F9 | Select / B |
+| 离开回放 | Esc / Z / F9 | Select / B |
 
 ## 图形学与渲染
 
-项目使用 C++17 自行实现网格规则、三维建模和渲染流程，SDL2 提供窗口、音频、输入与 GL 上下文。桌面使用 OpenGL 接口，掌机适配 OpenGL ES 2.0。
-
-- **参数化建模** — 基础几何体、晶体切面、机器人、机关和主题装饰由三角网格构建，支持 OBJ 导入与导出。
-- **几何变换** — 角色随方向转身，箱体移动、门控、折桥及旋转岛采用插值动画。岛屿旋转同时更新图形场景和规则状态。
-- **材质与光照** — 程序纹理、材质预设、可调位置与强度的点光源、Blinn–Phong 高光和分档着色等效果。
-- **实时阴影** — 单方向阴影贴图与 PCF 过滤。桌面贴图分辨率为 1024，GLES 为 512。
-- **辉光与场景效果** — 发光的激光和晶体通过离屏缓冲及模糊合成产生辉光。四个主题拥有各自的动态地标、背景与粒子效果。
+项目用 C++17 自行实现网格规则、三维建模和渲染。SDL2 提供窗口、音频、输入与图形上下文。桌面 OpenGL 和掌机 OpenGL ES 2.0 共用场景和着色逻辑。桌面支持实时阴影与辉光，掌机使用较小的阴影贴图并默认关闭辉光。详见[系统设计](docs/DESIGN.md)。
 
 ### 观察模式（LAB）
 
@@ -159,13 +127,9 @@ cmake --build build -j 4
 
 ## 掌机试玩与部署
 
-**TrimUI Brick Pro（TG4040）原厂 1.1.2 已实测独立运行。** 通过 USB 把 20 关版本装进机身后，可以直接用掌机游玩，无需 TF 卡或电脑串流。掌机模式默认关闭辉光。
+**TrimUI Brick Pro（TG4040）原厂 1.1.2 已实测独立运行。** 已安装时从原厂「应用 → Foldlight」启动。首次安装后如果没有图标，请通过系统菜单正常重启一次。游戏内按 Select 回主菜单，选 QUIT 退出。
 
-1. 在原厂主页选择「应用 → Foldlight」，按 **A**。首次安装后若无图标，请用系统菜单正常重启一次。
-2. 选 **CONTINUE** 继续，或选 **SELECT ISLAND** 后用十字键选关，按 **A** 确认。第一关按 **↑ → →** 可将上方木箱推到封印上。
-3. 退出时按 **Select** 回到游戏主菜单，选 **QUIT**，按 **A** 返回原厂系统。
-
-首次安装、更新或排错请看 [USB 安装与按键指南](docs/BRICK.md)。掌机使用底部 USB-C 数据模式连接，电脑用 Zig 构建，在 PowerShell 里通过 ADB 部署。详见 [真机截图与测试记录](docs/TESTS.md)。
+首次安装或更新请按 [USB 部署指南](docs/BRICK.md) 操作。用 Zig 构建 ARM64 程序，通过底部 USB-C 和 ADB 写入机身，无需 TF 卡或串流。查看[真机截图与验证记录](docs/TESTS.md)。
 
 如需电脑渲染、掌机控制，请看 [Moonlight 串流指南](docs/MOONLIGHT.md)。先在掌机进入 **Desktop** 并按几下十字键，等 Windows 识别手柄后启动 Windows 版 Foldlight。
 
@@ -211,8 +175,6 @@ Windows MinGW 首次配置时为 CMake 加上 `-G "MinGW Makefiles"`。测试覆
 | [src/main.cpp](src/main.cpp) · [src/hud.cpp](src/hud.cpp) · [src/session.hpp](src/session.hpp) | 输入、主菜单、回放、存档与音效 |
 | [tests/](tests) | 自动求解与图形网格测试 |
 | [platform/brick/](platform/brick) · [tools/](tools) | 掌机启动文件、构建部署和截图工具 |
-
-更多文档见 [关卡设计与参考解](docs/LEVELS.md)、[系统设计](docs/DESIGN.md)、[团队分工及答辩安排](docs/PLAN.md) 和 [验证记录](docs/TESTS.md)。
 
 ## 许可证
 

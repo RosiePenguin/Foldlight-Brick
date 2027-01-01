@@ -12,3 +12,4 @@ __pycache__/
 /exports/
 /roundtrip.obj
 /beacon-export.obj
+*.bak

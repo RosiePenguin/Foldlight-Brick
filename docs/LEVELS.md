@@ -1,6 +1,31 @@
-# 四座岛的玩法和关卡设计
+# 20 关玩法与参考路线
 
-由小机器人重新点亮四座岛的出口。每张图都只有一个出口。在格子上推箱子，保持所有机关同时满足，再让角色进入右侧门。可以随时撤销和重开。
+主菜单选 `SELECT ISLAND`，按下表的编号找关卡。游戏按 [index.txt](../levels/index.txt) 排序。先看提示再试，底部折叠区有全部路线。
+
+在 `REFERENCE SOLUTIONS` 中可以逐步演示表中标为「有」的六关。第 11 关开始出现守卫和金币，演示只复现机关操作。实玩时留意巡逻时机，金币不计入门锁。
+
+| 关 | 名称与源文件 | 主题 | 提示 | 回放 |
+| ---: | --- | --- | --- | :---: |
+| 01 | [Ember Vault](../levels/01-ember.txt) | 枫火神社 | 把两个箱子分送到两块普通压板。 | 无 |
+| 02 | [Prism Wells](../levels/02-prism.txt) | 深海星宫 | 先推走挡光箱，再从下方向上推斜镜。 | 无 |
+| 03 | [Pair Depot](../levels/09-pair-depot.txt) | 枫火神社 | 留出转身空间，让三组颜色一一对应。 | 无 |
+| 04 | [Paper Tide](../levels/04-fold.txt) | 云上灯市 | 压住左侧开关过桥，再处理右侧压板。 | 无 |
+| 05 | [Split Spectrum](../levels/10-split-spectrum.txt) | 深海星宫 | 推动分束器，让两颗接收晶体同时发亮。 | 无 |
+| 06 | [Folded Beacon](../levels/13-folded-beacon.txt) | 云上灯市 | 在岛外转动地形，再把镜面推入光路。 | 无 |
+| 07 | [Turning Prism](../levels/12-turning-prism.txt) | 深海星宫 | 每推一次紫色旋转镜，反射方向就会变化。 | 无 |
+| 08 | [Jade Foundry](../levels/03-jade.txt) | 森谷风车 | 五根长箱互相挡路，先腾出推动另一根的站位。 | 无 |
+| 09 | [Glass Prism Maze](../levels/11-glass-corridor.txt) | 深海星宫 | 透过玻璃观察两面镜子的反射路线。 | 无 |
+| 10 | [Jade Trio](../levels/07-jade-gates.txt) | 森谷风车 | 七根长箱对应三块压板，别把绕行通道堵死。 | 有 |
+| 11 | [Ember Corners](../levels/05-ember-cross.txt) | 枫火神社 | 上方木箱停在月印左侧，另外两块压板也要同时压住。 | 无 |
+| 12 | [Prism Pair](../levels/06-prism-pair.txt) | 深海星宫 | 清理上下两道光束，分开调整两面斜镜。 | 无 |
+| 13 | [Paper Circuit](../levels/08-paper-circuit.txt) | 云上灯市 | 保持两个桥开关生效，再把镜子推入光路。 | 无 |
+| 14 | [Spectrum Workshop](../levels/14-spectrum-workshop.txt) | 森谷风车 | 两组配对和分束反射要同时成立。 | 有 |
+| 15 | [Foldlight Core](../levels/15-foldlight-core.txt) | 深海星宫 | 先处理配色，转动模块后重新检查镜面方向。 | 无 |
+| 16 | [Chromatic Twins](../levels/16-chromatic-twins.txt) | 枫火神社 | 给月印遮光，让日印见光，同时完成两组配色与两路接收。 | 有 |
+| 17 | [Bridge Foundry](../levels/17-bridge-foundry.txt) | 森谷风车 | 让横竖长箱压住开关，配对后借分束器接通两路。 | 无 |
+| 18 | [Prism Causeway](../levels/18-prism-causeway.txt) | 云上灯市 | 长箱与配对箱各有任务，注意两面镜子的朝向。 | 有 |
+| 19 | [Folded Foundry](../levels/19-folded-foundry.txt) | 森谷风车 | 旋转前安排分束与反射，检查穿过玻璃的两束光。 | 有 |
+| 20 | [Foldlight Omega](../levels/20-foldlight-omega.txt) | 云上灯市 | 在岛外旋转一次，利用长箱的新轴向压开关并让镜面接通光路。 | 有 |
 
 ## 地图怎么读
 
@@ -18,141 +43,42 @@
 | `a` / `b` / `c` | 配对压板，错误箱型可以占据但不计 active |
 | `*` | 可推动分束器，把入射光分成两个垂直方向；只有进入激光路径后才会分束 |
 | `:` | 玻璃墙，挡角色和箱子，但允许激光通过 |
-| `r` | 可推旋转镜，带大号亮紫色晶体顶标；初始为 `/`，每次成功推动顺时针转 90° |
+| `r` | 可推旋转镜，带大号亮紫色晶体顶标；初始为 `/`，每次成功推动旋转 90° |
 
-U、D、L、R 按地图的上、下、左、右排列。路线以成功移动一次为一步，包括走路，来自广度优先搜索或经过完整回放验证的固定参考解。每关只需一组方向键，字母只用于自动回放。
+地图以左上角为 (0, 0)，先写列再写行。第一行是标题，第二行是英文提示。可在等宽网格前写入以下配置。
 
-斜镜和旋转镜只按实际光路决定是否生效，不再把“每面镜子都被推动过”计入门锁。关卡设计仍可以鼓励玩家移动全部镜子，但这不是强制通关条件。附属岛关按 F 每次顺时针旋转 90°，角度按 0°、90°、180°、270°、360°循环，转满一圈后仍可继续。玩家站在岛内或旋转后发生地形、箱体碰撞时，该次旋转会被拒绝。
+- `FOLD x y width height pivotX pivotY` 定义旋转矩形与枢轴。角色要站在区域外，箱子不能横跨边界。
+- `GUARD secondsPerTile x1 y1 x2 y2 ...` 定义每格耗时和巡逻折线，拐点之间只能水平或竖直移动。
+- `SOLUTION 动作串` 提供游戏内回放。U、D、L、R 依次代表上、下、左、右，F 为顺时针旋转 90°。
 
-## 01 余烬双印 · Ember Vault
+<details>
+<summary>展开全部 20 条验证路线（含解谜答案）</summary>
 
-暖陶地砖、短墙和火炬，借鉴低多边形地牢的明暗分层。
+以下动作来自 [规则测试](../tests/check.cpp)。有内置路线的关卡直接验证原路线，其余关卡使用广度优先搜索。每次成功移动或转岛计一步，步数不代表实时难度或最短纪录。
 
-```text
-#########
-#....#..#
-#..B.p..#
-#.@.....G
-#..B.p..#
-#....#..#
-#########
-```
-
-把两个木箱分别压到两个方形封印上。玩家踩上去无效。推过头时按 Z，观察锁计数和门一起变化。
-
-**下一版**　把火炬位置传给着色器，做单侧遮挡和开关对照。当前只有摆动的火焰模型、可调点光与接触暗斑。
-
-<details><summary>查看 14 步参考解</summary>
-
-`URRDLLDRRURRRR` · [关卡文件](../levels/01-ember.txt)
-
-</details>
-
-## 02 棱镜井 · Prism Wells
-
-靛蓝石板、青色晶体和粉红光束，靠高对比度区分光路。
-
-```text
-#########
-#....R..#
-#..#....#
-#>..B...G
-#..../..#
-#...@...#
-#########
-```
-
-先把不透光木箱往上推一格，回到镜子下方向上推一次。右行光经过斜镜转为上行，晶体亮起，门打开。角色不挡光。
-
-**下一版**　给接收器加蓄能脉冲，加入第二面镜。当前亮线直接着色，没有 Bloom。
-
-<details><summary>查看 10 步参考解</summary>
-
-`UUDDRURURR` · [关卡文件](../levels/02-prism.txt)
+| 关 | 动作数 | 从起点依次执行 |
+| ---: | ---: | --- |
+| 01 | 14 | `URRDLLDRRURRRR` |
+| 02 | 10 | `UUDDRURURR` |
+| 03 | 18 | `RUUDDRRUUDDRRUUDDR` |
+| 04 | 19 | `ULURURDDDURRDDRUURR` |
+| 05 | 16 | `URURRRULURURRDRR` |
+| 06 | 15 | `DDRRRFRRURRRRRR` |
+| 07 | 11 | `URURRRURRDR` |
+| 08 | 26 | `RRRURUURULLDDULLLDRRURRRDR` |
+| 09 | 24 | `DRRRUUURUURUULRDDDRRRRRR` |
+| 10 | 50 | `UUURDRDRDDRRRRUULLLURDRRRUUUULLLDULLLDRRRDDDRRDDRR` |
+| 11 | 27 | `UURRRRULURRDDDLDLLRRRUURRRR` |
+| 12 | 16 | `UURULUDDDDRRRUDR` |
+| 13 | 25 | `UUURDDUURDRUDDURRRRDURRRR` |
+| 14 | 74 | `DDRRDDDDRRRUURUULUUURRLLDDDRDDLDDLLLUUUULLUURLDDRDDDDRRRRRRULUUURULDDRRRRR` |
+| 15 | 31 | `URRRRRRRLLLLDFFRRDRRUURRFFLLRRR` |
+| 16 | 63 | `DDDRDDLDDRUUUDDDDRRRRRRRRRRUULLLLLRRRRRUUUULLLLLRRRUULRRRDDDDRR` |
+| 17 | 32 | `RRDDDDDLUURRDDDDDRRRRRUURURURRRR` |
+| 18 | 46 | `RLDRLDDRDDDDDRRRRUURUDDRRULRUURRUULLLRRRDDRRRR` |
+| 19 | 44 | `URRRRURRDDRUDDUULULDLDRRULLLLFFFDRRRRRRRURRR` |
+| 20 | 20 | `DRRRRFRDRUURRRULDRRR` |
 
 </details>
 
-## 08 青玉工坊 · Jade Foundry
-
-墨绿、铜金和分档光照。长箱顶面用双向箭头标出轨道方向。
-
-```text
-########
-#...h..#
-#......#
-#vh.vp.G
-#.#...##
-#@..h.p#
-########
-```
-
-五根长箱交叉阻挡。先腾出竖箱移动所需的空间，再调整横箱压住两块压板，并留出通往右侧出口的通道。
-
-<details><summary>查看 26 步参考解</summary>
-
-`RRRURUURULLDDULLLDRRURRRDR` · [关卡文件](../levels/03-jade.txt)
-
-</details>
-
-## 10 进阶华容道 · Jade Trio
-
-七根长箱互锁，需要先移动挡路的箱子，最终同时压住三个封印。这是进入守卫关卡之前的最后一张纯解谜地图。
-
-<details><summary>查看 50 步参考解</summary>
-
-`UUURDRDRDDRRRRUULLLURDRRRUUUULLLDULLLDRRRDDDRRDDRR` · [关卡文件](../levels/07-jade-gates.txt)
-
-</details>
-
-## 04 折潮群岛 · Paper Tide
-
-纸雕浮岛、折面石和薄荷色双翼桥，参考折纸模型的转轴结构。
-
-```text
-#########
-#...~...#
-#.B.~.p.#
-#...=...G
-#.@.~.B.#
-#..s~...#
-#########
-```
-
-左边的箱子要先向右推一格，再绕到上方往下压菱形开关。桥展开后过河，站到右箱下方往上推。
-
-**下一版**　让一块可旋转的直角桥在两条路线之间切换。当前实现的是开关触发的桥面旋转拼接，视角只影响观察。
-
-<details><summary>查看 19 步参考解</summary>
-
-`ULURURDDDURRDDRUURR` · [关卡文件](../levels/04-fold.txt)
-
-</details>
-
-## 枫火神社的光影封印
-
-太阳从地图左侧照来，箱子只向右投一格影。月印需要箱影，日印需要阳光。角色可以站在印上。守卫、装饰物和角色的阴影都不影响开门。印的外圈和右上角计数变青色就表示生效。
-
-- [第 11 关 Ember Corners](../levels/05-ember-cross.txt) 有一块月印和两块普通压板。观察月牙外圈，试试把木箱多推一格再撤销。
-- [第 16 关 Chromatic Twins](../levels/16-chromatic-twins.txt) 要同时满足月印、日印、两组颜色配对和两颗接收晶体，共六道锁。注意区分太阳形状的日印和圆形配对标记。
-
-`State::lightSealActive` 按格子判定。渲染时，两遍阴影绘制共用同一个光照方向，高约 0.8 格的木箱投影向右延伸约一格。切换观察视角或关闭实时阴影都不会改变解法。
-
-<details><summary>查看两关的参考解</summary>
-
-以下路线用于验证机关。实玩时还要留意巡逻守卫，可停步等待。
-
-- 第 11 关，27 步 `UURRRRULURRDDDLDLLRRRUURRRR`
-- 第 16 关，63 步 `DDDRDDLDDRUUUDDDDRRRRRRRRRRUULLLLLRRRRRUUUULLLLLRRRUULRRRDDDDRR`
-
-</details>
-
-## 游戏内参考解
-
-主菜单的 **REFERENCE SOLUTIONS** 提供第 10、14、16、18、19、20 关的逐步演示。关卡文件在提示文字后用一行 `SOLUTION <动作串>` 保存参考路线，其中 U/D/L/R 对应十字键方向，F 是旋转岛屿（掌机 A、电脑 F）。规则测试会从初始局面执行整条路线，并验证角色能走进出口。
-
-## 给新关卡做一次验收
-
-1. 复制最接近的关卡文件，改英文标题和提示。使用短英文和数字，现有字库只覆盖英文大写、数字、斜杠和减号。地图行要等宽，建议先保持 9×7。
-2. 在 `levels/index.txt` 末尾加文件名。章次按余烬、棱镜、青玉、折潮循环配色，主题本身不限制机关组合。改好后在仓库根目录运行游戏，避免看到旧的构建副本。
-3. 跑 `check_rules`，确认新图有解。搜索超出 25 万状态时，先缩小地图，不能据此断定无解。
-4. 给未参与出题的人试玩一次，记录在哪一步失去目标。每个主题增加一关时，优先加入需要换推箱方向或绕行的决定。最后一关可以混合镜子和折桥。
+如需复现第 2 关开门瞬间，在 Windows 构建目录运行 `.\Foldlight.exe --stage 2 --moves UUDDRU --capture`。完整路线会走进出口，截图只取前六个动作。更多边界条件见 [系统设计](DESIGN.md)。

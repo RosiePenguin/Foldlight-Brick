@@ -10,7 +10,7 @@
 
 namespace fold {
 
-enum class Screen { play, menu, stages, controls, replay };
+enum class Screen { play, menu, stages, controls, solutions, replay };
 
 struct ReplayFrame {
     State state;
@@ -41,6 +41,7 @@ struct Overlay {
     int cursor = 0;
     const std::vector<Level>* levels = nullptr;
     const std::vector<bool>* cleared = nullptr;
+    std::vector<int> solutionStages;
     int resume = 0;
     float replayPosition = 0.f;
     int replayEnd = 0;

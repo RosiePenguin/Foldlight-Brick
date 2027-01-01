@@ -126,12 +126,17 @@ static int play(int argc, char** argv) {
     overlay.levels = &levels;
     overlay.cleared = &save.cleared;
     overlay.resume = save.stage;
+    for (int index = 0; index < count; ++index)
+        if (!levels[index].solution.empty()) overlay.solutionStages.push_back(index);
     std::string actions = replay;
     std::vector<ReplayFrame> attempt{{game,0.f}};
     float patrolSampleTime = 0.f;
     std::vector<ReplayFrame> film;
     Game replayGame(levels[chapter]);
+    View replayView = defaults;
     int stageCursor = save.stage;
+    int solutionCursor = 0;
+    int replayChapter = chapter;
     int replayRate = 2;
     bool docking = false;
     bool focused = true;
@@ -185,44 +190,45 @@ static int play(int argc, char** argv) {
         attempt = {{game,0.f}};
         overlay.screen = Screen::menu;
     }
-    auto openReplay = [&](float now, bool reference) {
-        if (reference || (attempt.size() < 2 && game.level.title == "Foldlight Omega")) {
-            auto found = std::find_if(levels.begin(),levels.end(),[](const Level& level) {
-                return level.title == "Foldlight Omega";
-            });
-            if (found == levels.end()) {
-                flash("NO OMEGA REPLAY",now);
-                return;
-            }
-            // The reference sequence is a deterministic demonstration of puzzle mechanics.
-            Level referenceLevel = *found;
+    auto openReplay = [&](float now, int target, bool reference) {
+        if (reference) {
+            Level referenceLevel = levels[target];
             referenceLevel.guards.clear();
             referenceLevel.coinsEnabled = false;
-            replayGame = Game(referenceLevel);
-            overlay.referenceReplay = true;
-            film = {{replayGame,0.f}};
-            for (char action : std::string("DRRRRFRDRUURRRULDRRR")) {
-                if (!(action == 'F' ? replayGame.foldRoom() : replayGame.move(action))) {
-                    flash("REFERENCE REPLAY UNAVAILABLE",now);
+            Game demo(referenceLevel);
+            std::vector<ReplayFrame> frames{{demo,0.f}};
+            for (char action : referenceLevel.solution) {
+                if (!(action == 'F' ? demo.foldRoom() : demo.move(action))) {
+                    flash("SOLUTION UNAVAILABLE",now);
                     return;
                 }
-                film.emplace_back(replayGame,animationDuration(film.back().state,replayGame.state)+.18f);
+                frames.emplace_back(demo,animationDuration(frames.back().state,demo.state)+.35f);
             }
+            if (!demo.won()) {
+                flash("SOLUTION UNAVAILABLE",now);
+                return;
+            }
+            replayGame = std::move(demo);
+            film = std::move(frames);
+            auto selected = std::find(overlay.solutionStages.begin(),overlay.solutionStages.end(),target);
+            solutionCursor = int(selected-overlay.solutionStages.begin());
         } else {
             if (attempt.size() < 2) {
                 flash("MAKE A MOVE TO RECORD A REPLAY",now);
                 return;
             }
             replayGame = Game(game.level);
-            overlay.referenceReplay = false;
             film = attempt;
         }
+        replayChapter = target;
+        overlay.referenceReplay = reference;
         overlay.screen = Screen::replay;
         overlay.replayPosition = 0;
         overlay.replayEnd = int(film.size())-1;
         overlay.replayPaused = true;
         overlay.inspect = false;
-        view.lab = view.studio = false;
+        replayView = reference ? defaults : view;
+        replayView.lab = replayView.studio = false;
     };
     std::vector<double> samples;
     int warmup = 30;
@@ -290,7 +296,10 @@ static int play(int argc, char** argv) {
                         stageCursor = chapter;
                         overlay.screen = Screen::stages;
                     } else if (overlay.cursor == 2) overlay.screen = Screen::controls;
-                    else if (overlay.cursor == 3) openReplay(now,true);
+                    else if (overlay.cursor == 3) {
+                        if (overlay.solutionStages.empty()) flash("NO SOLUTIONS AVAILABLE",now);
+                        else overlay.screen = Screen::solutions;
+                    }
                     else running = false;
                 }
                 continue;
@@ -308,14 +317,24 @@ static int play(int argc, char** argv) {
                 if (key == SDLK_ESCAPE || key == SDLK_z || key == SDLK_RETURN) overlay.screen = Screen::menu;
                 continue;
             }
+            if (overlay.screen == Screen::solutions) {
+                int entries = int(overlay.solutionStages.size());
+                if (key == SDLK_UP || key == SDLK_w) solutionCursor = (solutionCursor+entries-1)%entries;
+                if (key == SDLK_DOWN || key == SDLK_s) solutionCursor = (solutionCursor+1)%entries;
+                if (key == SDLK_ESCAPE || key == SDLK_z) {
+                    overlay.screen = Screen::menu;
+                    overlay.cursor = 3;
+                    notice.clear();
+                } else if (key == SDLK_RETURN) {
+                    openReplay(now,overlay.solutionStages[solutionCursor],true);
+                }
+                continue;
+            }
             if (overlay.screen == Screen::replay) {
                 if (key == SDLK_ESCAPE || key == SDLK_z || key == SDLK_F9) {
-                    overlay.screen = Screen::menu;
-                    overlay.cursor = 0;
+                    overlay.screen = overlay.referenceReplay ? Screen::solutions : Screen::menu;
+                    if (!overlay.referenceReplay) overlay.cursor = 0;
                     overlay.inspect = false;
-                    view.yaw = defaults.yaw;
-                    view.pitch = defaults.pitch;
-                    view.zoom = defaults.zoom;
                     continue;
                 }
                 if (key == SDLK_RETURN || key == SDLK_SPACE) {
@@ -327,11 +346,11 @@ static int play(int argc, char** argv) {
                 if (key == SDLK_TAB) { overlay.inspect = !overlay.inspect; overlay.replayPaused = true; }
                 float& position = overlay.replayPosition;
                 if (overlay.inspect) {
-                    if (key == SDLK_LEFT) view.yaw -= .15f;
-                    if (key == SDLK_RIGHT) view.yaw += .15f;
-                    if (key == SDLK_UP) view.pitch = std::min(1.52f,view.pitch+.08f);
-                    if (key == SDLK_DOWN) view.pitch = std::max(.32f,view.pitch-.08f);
-                    if (key == SDLK_f) { view.yaw = defaults.yaw; view.pitch = defaults.pitch; }
+                    if (key == SDLK_LEFT) replayView.yaw -= .15f;
+                    if (key == SDLK_RIGHT) replayView.yaw += .15f;
+                    if (key == SDLK_UP) replayView.pitch = std::min(1.52f,replayView.pitch+.08f);
+                    if (key == SDLK_DOWN) replayView.pitch = std::max(.32f,replayView.pitch-.08f);
+                    if (key == SDLK_f) { replayView.yaw = defaults.yaw; replayView.pitch = defaults.pitch; }
                 } else {
                     if (key == SDLK_LEFT || key == SDLK_RIGHT || key == SDLK_UP || key == SDLK_DOWN)
                         overlay.replayPaused = true;
@@ -349,7 +368,9 @@ static int play(int argc, char** argv) {
                 overlay.cursor = 0;
                 overlay.screen = Screen::menu;
                 saveGame();
-            } else if (key == SDLK_F9) openReplay(now,false);
+            } else if (key == SDLK_F9) {
+                openReplay(now,chapter,attempt.size() < 2 && !game.level.solution.empty());
+            }
             else if (key == SDLK_TAB) {
                 view.lab = !view.lab;
                 view.studio = view.normalViz = view.wire = false;
@@ -505,6 +526,7 @@ static int play(int argc, char** argv) {
             if (position >= overlay.replayEnd) overlay.replayPaused = true;
         }
         if (overlay.screen == Screen::stages) overlay.cursor = stageCursor;
+        if (overlay.screen == Screen::solutions) overlay.cursor = solutionCursor;
         overlay.replaySpeed = rates[replayRate];
         const Game* displayed = &game;
         const State* prior = &previous;
@@ -526,10 +548,7 @@ static int play(int argc, char** argv) {
             film[index].apply(replayGame);
             displayed = &replayGame;
             steps = film[index].steps;
-            auto found = std::find_if(levels.begin(),levels.end(),[&](const Level& level) {
-                return level.title == replayGame.level.title;
-            });
-            if (found != levels.end()) sceneChapter = int(found-levels.begin());
+            sceneChapter = replayChapter;
         }
         int width, height;
         SDL_GL_GetDrawableSize(window,&width,&height);
@@ -541,7 +560,8 @@ static int play(int argc, char** argv) {
             sceneTime = 1.f+overlay.replayPosition*.36f;
         if (recording || benchmark) frameMs = 0;
         auto begin = SDL_GetPerformanceCounter();
-        draw(models,{*displayed,*prior,view,sceneChapter,count,width,height,sceneTime,progress,frameMs,handheld,
+        const View& displayedView = overlay.screen == Screen::replay ? replayView : view;
+        draw(models,{*displayed,*prior,displayedView,sceneChapter,count,width,height,sceneTime,progress,frameMs,handheld,
                      now < expires ? notice : "",overlay,steps,replayPreviousGuards});
         if (benchmark) {
             finishFrame();

@@ -21,17 +21,6 @@ static std::vector<int> key(const State& state) {
 }
 
 static std::string solve(const Level& level) {
-    // The added distant pair creates many equivalent walking states. Keep a
-    // complete regression replay for this workshop instead of a blind search.
-    if (level.title == "Spectrum Workshop")
-        return "DDRRDDDDRRRUURUULUUURRLLDDDRDDLDDLLLUUUULLUU"
-               "RLDDRDDDDRRRRRRULUUURULDDRRRRR";
-    // The two shrine crates multiply the search space of the optical puzzle.
-    if (level.title == "Chromatic Twins")
-        return "DDDRDDLDDRUUUDDDDRRRRRRRRRRUULLLLLRRRRR"
-               "UUUULLLLLRRRUULRRRDDDDRR";
-    if (level.title == "Folded Foundry")
-        return "URRRRURRDDRUDDUULULDLDRRULLLLFFFDRRRRRRRURRR";
     std::queue<std::pair<State, std::string>> queue;
     std::set<std::vector<int>> seen;
     queue.push({level.initial, ""});
@@ -181,6 +170,7 @@ static void mechanics() {
 int main(int argc, char** argv) try {
     mechanics();
     int chapter = 0;
+    const std::set<int> solutionStages = {10,14,16,18,19,20};
     const int expectedGuards[] = {0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,2,2,2,1,1};
     for (const Level& level : load(argc > 1 ? argv[1] : "levels")) {
         Game game(level);
@@ -250,9 +240,12 @@ int main(int argc, char** argv) try {
             check(crossing.coinCount == 1, "Folded island coin rotates and remains collectible");
         }
         check(!evaluate(level, game.state).open(), "Door starts open");
-        std::string path = solve(level);
-        for (char action : path) check(action == 'F' ? game.foldRoom() : game.move(action), "Replay failed");
-        check(game.won() && !game.move('U'), "Victory");
+        check(!level.solution.empty() == (solutionStages.count(chapter) != 0),
+              "Unexpected reference solution availability in " + level.title);
+        std::string path = level.solution.empty() ? solve(level) : level.solution;
+        for (char action : path)
+            check(action == 'F' ? game.foldRoom() : game.move(action), "Replay failed in " + level.title);
+        check(game.won() && !game.move('U'), "Replay must finish at the exit in " + level.title);
         while (game.undo()) {}
         check(key(game.state) == key(level.initial), "Undo");
         if (path.front() == 'F') game.foldRoom(); else game.move(path.front());

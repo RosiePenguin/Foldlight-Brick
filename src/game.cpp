@@ -73,6 +73,11 @@ Level parse(const std::string& source) {
                 || level.fold.width < 1 || level.fold.height < 1)
                 throw std::runtime_error("Invalid FOLD specification");
             level.fold.enabled = true;
+        } else if (tag == "SOLUTION") {
+            std::string extra;
+            if (!level.solution.empty() || !(spec >> level.solution)
+                || level.solution.find_first_not_of("UDLRF") != std::string::npos || (spec >> extra))
+                throw std::runtime_error("Invalid SOLUTION in " + level.title);
         } else if (tag == "GUARD") {
             Patrol patrol;
             if (!(spec >> patrol.secondsPerTile) || patrol.secondsPerTile < .15f)

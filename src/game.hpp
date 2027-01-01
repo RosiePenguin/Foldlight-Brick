@@ -59,7 +59,7 @@ struct Coin {
 };
 
 struct Level {
-    std::string title, hint;
+    std::string title, hint, solution;
     std::vector<std::string> grid;
     State initial;
     Cell exit;

@@ -68,7 +68,8 @@ void buildHud(Batch& batch, const Frame& frame) {
         return std::string(index < 9 ? "0" : "")+std::to_string(index+1);
     };
     const Overlay& ui = frame.overlay;
-    if (ui.screen == Screen::menu || ui.screen == Screen::stages || ui.screen == Screen::controls) {
+    if (ui.screen == Screen::menu || ui.screen == Screen::stages || ui.screen == Screen::controls
+        || ui.screen == Screen::solutions) {
         float left = std::max(10.f*unit,(width-262*unit)*.5f);
         float wide = width-2*left;
         float top = std::max(6.f*unit,(height-176*unit)*.5f);
@@ -80,7 +81,7 @@ void buildHud(Batch& batch, const Frame& frame) {
             centered(std::to_string(completed)+"/"+std::to_string(frame.count)+" ISLANDS CLEARED",
                      top+36*unit,unit,style.trim);
             std::string options[] = {"CONTINUE   "+stageNumber(ui.resume),"SELECT ISLAND",
-                                     "HOW TO PLAY","OMEGA REPLAY","QUIT"};
+                                     "HOW TO PLAY","REFERENCE SOLUTIONS","QUIT"};
             for (int index = 0; index < 5; ++index) {
                 bool active = index == ui.cursor;
                 float y = top+(54+19*index)*unit;
@@ -110,6 +111,26 @@ void buildHud(Batch& batch, const Frame& frame) {
                 if (cleared) rect(x+stride-9*unit,y+5*unit,3*unit,4*unit,active ? ink : style.signal);
             }
             centered(frame.handheld ? "A PLAY   B BACK" : "ENTER PLAY   ESC BACK",top+154*unit,small,style.signal);
+        } else if (ui.screen == Screen::solutions) {
+            centered("REFERENCE SOLUTIONS",top+13*unit,1.65f*unit,white);
+            centered("PUZZLE ONLY / GUARDS AND COINS HIDDEN",top+31*unit,small,style.trim);
+            constexpr int rows = 6;
+            int pageStart = (ui.cursor/rows)*rows;
+            int pageEnd = std::min(pageStart+rows,int(ui.solutionStages.size()));
+            for (int index = pageStart; index < pageEnd; ++index) {
+                int stage = ui.solutionStages[index];
+                const Level& level = ui.levels->at(stage);
+                float y = top+(48+16*(index-pageStart))*unit;
+                bool selected = index == ui.cursor;
+                if (selected) ribbon(left+16*unit,y-3*unit,wide-32*unit,13*unit,style.trim);
+                fitted(stageNumber(stage)+"   "+level.title,left+24*unit,y,wide-103*unit,unit,
+                       selected ? ink : white);
+                label(std::to_string(level.solution.size())+" STEPS",left+wide-73*unit,y,
+                      small,selected ? ink : style.signal);
+            }
+            centered(frame.handheld ? "UP/DOWN SELECT   A OPEN   B BACK"
+                                     : "UP/DOWN SELECT   ENTER OPEN   ESC BACK",
+                     top+154*unit,small,style.signal);
         } else {
             centered("HOW TO PLAY",top+13*unit,1.7f*unit,white);
             const char* keyboard[] = {"ARROWS / WASD   MOVE AND PUSH", "F   ROTATE PLATFORM",
@@ -135,7 +156,8 @@ void buildHud(Batch& batch, const Frame& frame) {
         int degrees = (int(std::round(90.f*(frame.previous.fold+quarter*ui.animationPhase)))+360)%360;
         std::string state = ui.replayPaused ? "PAUSED" : "PLAYING";
         ribbon(pad,6*unit,width-2*pad,23*unit,panel);
-        centered((ui.referenceReplay ? "PUZZLE REPLAY / " : "REPLAY / ")+frame.game.level.title,10*unit,unit,white);
+        std::string heading = ui.referenceReplay ? "SOLUTION "+stageNumber(frame.chapter)+" / " : "REPLAY / ";
+        centered(heading+frame.game.level.title,10*unit,unit,white);
         std::string readout = state+"   "+number(ui.replaySpeed)+"X";
         if (frame.game.level.fold.enabled) readout += "   ISLAND "+std::to_string(degrees)+" DEG";
         if (!ui.referenceReplay && !frame.game.guards.empty())
@@ -147,6 +169,25 @@ void buildHud(Batch& batch, const Frame& frame) {
             if (rotating && ui.animationPhase < .93f) readout += " / ROTATING";
         }
         centered(readout,20*unit,small,style.signal);
+        if (ui.referenceReplay) {
+            const auto& solution = frame.game.level.solution;
+            auto completed = std::min(size_t(ui.replayPosition),solution.size());
+            std::string step = "STEP "+std::to_string(completed)+"/"+std::to_string(solution.size());
+            if (completed == solution.size()) step += "   CLEAR";
+            else {
+                const char* direction = "";
+                switch (solution[completed]) {
+                    case 'U': direction = "UP"; break;
+                    case 'D': direction = "DOWN"; break;
+                    case 'L': direction = "LEFT"; break;
+                    case 'R': direction = "RIGHT"; break;
+                    case 'F': direction = frame.handheld ? "A ROTATE" : "F ROTATE"; break;
+                }
+                step += std::string("   NEXT ")+direction;
+            }
+            ribbon(pad,31*unit,width-2*pad,13*unit,panel);
+            centered(step,34*unit,unit,white);
+        }
         float bar = std::max(1.f,width-4*pad);
         rect(2*pad,height-33*unit,bar,2*unit,0x514667);
         if (ui.replayEnd > 0)
@@ -160,7 +201,7 @@ void buildHud(Batch& batch, const Frame& frame) {
                                      : "ENTER PLAY / PAUSE   LEFT/RIGHT STEP   UP/DOWN SCRUB",
                      height-24*unit,small,white);
         }
-        centered(frame.handheld ? "L/R SPEED   Y INSPECT   B EXIT" : "Q/E SPEED   TAB INSPECT   ESC EXIT",
+        centered(frame.handheld ? "L/R SPEED   Y INSPECT   B BACK" : "Q/E SPEED   TAB INSPECT   ESC BACK",
                  height-14*unit,small,style.trim);
         return;
     }

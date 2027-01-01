@@ -1,9 +1,9 @@
 Jade Foundry
-LONG BOXES SLIDE ONLY ALONG THEIR RAILS
-#########
-#.....p.#
-#.h..p..#
-#.@.#.v.G
-#...#...#
-#.......#
-#########
+SLIDE BLOCKING CARS FIRST / CLEAR BOTH SEALS
+########
+#...h..#
+#......#
+#vh.vp.G
+#.#...##
+#@..h.p#
+########

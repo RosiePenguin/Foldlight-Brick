@@ -23,6 +23,7 @@ using Mesh = std::vector<Triangle>;
 Mesh cube();
 Mesh lathe(int sides, float bottom, float top);
 Mesh sphere(int slices, int rings);
+Mesh crystal(int sides);
 Mesh readObj(const std::string& path);
 void writeObj(const Mesh& mesh, const std::string& path);
 }

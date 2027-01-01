@@ -21,13 +21,6 @@ static std::vector<int> key(const State& state) {
 }
 
 static std::string solve(const Level& level) {
-    // The added distant pair creates many equivalent walking states. Keep a
-    // complete regression replay for this workshop instead of a blind search.
-    if (level.title == "Spectrum Workshop")
-        return "DDRRDDDDRRRUURUULUUURRLLDDDRDDLDDLLLUUUULLUU"
-               "RLDDRDDDDRRRRRRULUUURULDDRRRRR";
-    if (level.title == "Folded Foundry")
-        return "URRRRURRDDRUDDUULULDLDRRULLLLFFFDRRRRRRRURRR";
     std::queue<std::pair<State, std::string>> queue;
     std::set<std::vector<int>> seen;
     queue.push({level.initial, ""});
@@ -56,6 +49,22 @@ static void mechanics() {
     Game plates(parse("seal\ntest\n#######\n#@Bp.G#\n#######"));
     check(plates.move('R') && evaluate(plates.level, plates.state).open(), "Open door");
     check(plates.move('R') && !evaluate(plates.level, plates.state).open(), "Release plate");
+    Game moon(parse("moon\ntest\n########\n#@B.M.G#\n########"));
+    check(!evaluate(moon.level,moon.state).open(), "A box two tiles away cannot shade a moon");
+    check(moon.move('R') && evaluate(moon.level,moon.state).open(), "Moon opens in the box shadow");
+    check(moon.move('R') && !evaluate(moon.level,moon.state).open(), "Do not cover the moon");
+    check(moon.undo() && evaluate(moon.level,moon.state).open(), "Undo restores moonlight puzzle");
+    moon.reset();
+    check(!evaluate(moon.level,moon.state).open(), "Reset removes the shadow");
+    Game sun(parse("sun\ntest\n########\n#@BS..G#\n########"));
+    check(!evaluate(sun.level,sun.state).open(), "Sun is in shadow");
+    check(sun.move('R') && !evaluate(sun.level,sun.state).open(), "Do not cover the sun");
+    check(sun.move('R') && evaluate(sun.level,sun.state).open(), "Hero and box to the east do not shade sun");
+    Game both(parse("both\ntest\n#########\n#@BM.S.G#\n#########"));
+    auto light = evaluate(both.level,both.state);
+    check(light.total == 2 && light.shadedMoons == 1 && light.litSuns == 1 && light.open(),
+          "Both light seals contribute to the gate");
+    check(both.move('R') && !evaluate(both.level,both.state).open(), "Losing one seal closes gate");
     Game rail(parse("rail\ntest\n######\n#..@.#\n#.h..G\n######"));
     check(!rail.move('D'), "Perpendicular push at tail");
     Game end(parse("wall\ntest\n######\n#@h.#G\n######"));
@@ -161,14 +170,21 @@ static void mechanics() {
 int main(int argc, char** argv) try {
     mechanics();
     int chapter = 0;
-    const int expectedGuards[] = {0,0,0,0,0,0,0,0,0,1,1,2,2,2,1,2,2,2,1,1};
+    const std::set<int> solutionStages = {10,14,16,18,19,20};
+    const int expectedGuards[] = {0,0,0,0,0,0,0,0,0,0,1,1,2,2,1,2,2,2,1,1};
     for (const Level& level : load(argc > 1 ? argv[1] : "levels")) {
         Game game(level);
+        const auto locks = evaluate(level,game.state);
+        check(level.hasLightSeals == (chapter == 10 || chapter == 15)
+              && locks.moons == int(chapter == 10 || chapter == 15)
+              && locks.suns == int(chapter == 15), "Unexpected shrine light seals");
+        if (level.hasLightSeals)
+            check(!locks.shadedMoons && !locks.litSuns, "Each light seal should need a move");
         check(game.health == Game::maxHealth, "Every level starts with three health");
         check(int(level.guards.size()) == expectedGuards[chapter], "Unexpected guard count");
         for (const Patrol& patrol : level.guards)
             check(patrol.path.size() >= 6, "Patrol route is too short");
-        check(level.coinsEnabled == (chapter >= 9), "Coins must only appear in stages 10-20");
+        check(level.coinsEnabled == (chapter >= 10), "Coins must only appear in stages 11-20");
         if (level.coinsEnabled) {
             check(int(game.coins.size()) == Game::coinsPerLevel, "Wrong coin count");
             std::set<int> coinTiles;
@@ -224,9 +240,12 @@ int main(int argc, char** argv) try {
             check(crossing.coinCount == 1, "Folded island coin rotates and remains collectible");
         }
         check(!evaluate(level, game.state).open(), "Door starts open");
-        std::string path = solve(level);
-        for (char action : path) check(action == 'F' ? game.foldRoom() : game.move(action), "Replay failed");
-        check(game.won() && !game.move('U'), "Victory");
+        check(!level.solution.empty() == (solutionStages.count(chapter) != 0),
+              "Unexpected reference solution availability in " + level.title);
+        std::string path = level.solution.empty() ? solve(level) : level.solution;
+        for (char action : path)
+            check(action == 'F' ? game.foldRoom() : game.move(action), "Replay failed in " + level.title);
+        check(game.won() && !game.move('U'), "Replay must finish at the exit in " + level.title);
         while (game.undo()) {}
         check(key(game.state) == key(level.initial), "Undo");
         if (path.front() == 'F') game.foldRoom(); else game.move(path.front());

@@ -23,7 +23,9 @@ struct State {
     Cell hero;
     std::vector<Box> boxes;
     int fold = 0;
+    Cell facing{0,1};
     int boxAt(Cell tile) const;
+    bool lightSealActive(Cell tile, char seal) const;
 };
 
 struct FoldSpec {
@@ -57,12 +59,13 @@ struct Coin {
 };
 
 struct Level {
-    std::string title, hint;
+    std::string title, hint, solution;
     std::vector<std::string> grid;
     State initial;
     Cell exit;
     FoldSpec fold;
     std::vector<Patrol> guards;
+    bool hasLightSeals = false;
     bool coinsEnabled = false;
     std::vector<bool> foldCells;
     std::map<int,Cell> emitterDirections;
@@ -90,6 +93,7 @@ struct Signals {
     std::vector<Ray> rays;
     std::vector<Cell> lit;
     int active = 0, total = 0;
+    int moons = 0, shadedMoons = 0, suns = 0, litSuns = 0;
     bool bridge = false;
     bool open() const { return active == total; }
 };

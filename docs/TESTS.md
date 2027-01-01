@@ -21,7 +21,7 @@
 export SDL_VIDEODRIVER=x11 LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a ./build/foldlight --capture
 xvfb-run -a ./build/foldlight --es --stage 2 --moves UUDDRU --capture
-xvfb-run -a ./build/foldlight --stage 3 --capture
+xvfb-run -a ./build/foldlight --stage 8 --capture
 xvfb-run -a ./build/foldlight --stage 4 --moves ULURURDDD --capture
 python3 tools/preview.py
 ```
@@ -43,6 +43,10 @@ python3 tools/preview.py
 ![TG4040 在机身上渲染的第一关枫火神社，角色、箱体与两块封印清晰可见](tg4040-stage01.png)
 
 截图为掌机上运行 `./foldlight --brick --stage 1 --capture` 的输出。单帧截图用于确认渲染结果，帧率需单独测量。
+
+### TG4040 机身按键复测
+
+在原厂 1.1.2 的 TG4040 上，SDL 默认按 Xbox 位置分配四个面键。加载掌机包内的 `gamecontrollerdb.txt` 后，SDL 将 A、B、X、Y 分别绑定到按钮 1、0、3、2。对照加载前后的映射表，十字键、肩键、Start 和 Select 的绑定一致。重新打开游戏后，玩家实测确认 A/B 和 X/Y 均与界面提示相符。
 
 ## AI 协作留档
 

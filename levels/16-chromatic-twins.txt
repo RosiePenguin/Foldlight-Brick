@@ -1,15 +1,16 @@
 Chromatic Twins
-PAIR THE DISTANT COLORS / TURN BOTH MIRRORS
+SHADE THE MOON / LIGHT THE SUN / MATCH BOTH PAIRS
+SOLUTION DDDRDDLDDRUUUDDDDRRRRRRRRRRUULLLLLRRRRRUUUULLLLLRRRUULRRRDDDDRR
 GUARD 0.58 2 5 3 5 3 9 1 9
 GUARD 0.62 8 3 13 3 13 5 12 5 12 7 11 7
 ###############
-#@..#......1.a#
+#@..#....BS1.a#
 #...######....#
 #.R.:..r......#
-#...##.####...#
+#..M##.####...#
 #>..:.*.......G
 #...##.#####..#
-#...#..r.....R#
+#.B.#..r.....R#
 #...########..#
 #.....2......b#
 ###############
